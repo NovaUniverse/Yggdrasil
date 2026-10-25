@@ -1,0 +1,6 @@
+name: YggdrasilGameEngine
+version: 1.0.0
+main: net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine
+api-version: '26.3'
+depend: [Yggdrasil]
+
