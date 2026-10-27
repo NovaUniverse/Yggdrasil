@@ -2,7 +2,7 @@ package net.novauniverse.yggdrasil;
 
 import net.novauniverse.yggdrasil.command.CommandManager;
 import net.novauniverse.yggdrasil.command.CommandRegistration;
-import net.novauniverse.yggdrasil.command.YggdrasilCommand;
+import net.novauniverse.yggdrasil.commands.YggdrasilCommand;
 import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.module.ModuleManager;
@@ -150,8 +150,10 @@ public final class Yggdrasil extends JavaPlugin {
 
         commandManager = new CommandManager(this);
         moduleManager = new ModuleManager(this);
-        moduleManager.registerModule(this, CooldownManager.class, true);
-        registerCommands(new YggdrasilCommand(loggerManager));
+
+        moduleManager.registerModule(this, CooldownManager.class);
+
+        registerCommands(new YggdrasilCommand(loggerManager, moduleManager));
     }
 
     @Override

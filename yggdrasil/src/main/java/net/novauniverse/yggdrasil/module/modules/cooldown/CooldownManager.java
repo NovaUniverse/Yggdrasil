@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -47,16 +48,12 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
     }
 
     /** Adds or replaces a cooldown. Tick durations are ticks; real-time durations are milliseconds. */
-    public synchronized void setCooldown(Plugin owner, Player player, NamespacedKey key,
-                                         long duration, CooldownTimeMode timeMode) {
+    public synchronized void setCooldown(Player player, NamespacedKey key, long duration, CooldownTimeMode timeMode) {
         ensureMainThread();
-        Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(timeMode, "timeMode");
-        if (!owner.isEnabled()) {
-            throw new IllegalStateException("Cannot set a cooldown for a disabled plugin: " + owner.getName());
-        }
+        requireEnabledOwner(key);
         if (duration <= 0L) {
             throw new IllegalArgumentException("Cooldown duration must be greater than zero.");
         }
@@ -65,37 +62,34 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         }
 
         StoredCooldown cooldown = timeMode == CooldownTimeMode.TICKS
-                ? new StoredCooldown(owner, timeMode, Bukkit.getCurrentTick() + (int) duration, 0L)
-                : new StoredCooldown(owner, timeMode, 0,
+                ? new StoredCooldown(timeMode, Bukkit.getCurrentTick() + (int) duration, 0L)
+                : new StoredCooldown(timeMode, 0,
                         System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(duration));
         cooldowns.computeIfAbsent(player.getUniqueId(), ignored -> new HashMap<>()).put(key, cooldown);
     }
 
     /** Convenience method for a duration expressed in server ticks. */
-    public void setCooldownTicks(Plugin owner, Player player, NamespacedKey key, long durationTicks) {
-        setCooldown(owner, player, key, durationTicks, CooldownTimeMode.TICKS);
+    public void setCooldownTicks(Player player, NamespacedKey key, long durationTicks) {
+        setCooldown(player, key, durationTicks, CooldownTimeMode.TICKS);
     }
 
     /** Convenience method for a duration expressed in real-time milliseconds. */
-    public void setCooldownMillis(Plugin owner, Player player, NamespacedKey key, long durationMillis) {
-        setCooldown(owner, player, key, durationMillis, CooldownTimeMode.REAL_TIME);
+    public void setCooldownMillis(Player player, NamespacedKey key, long durationMillis) {
+        setCooldown(player, key, durationMillis, CooldownTimeMode.REAL_TIME);
     }
 
     /** Convenience method for a real-time duration. */
-    public synchronized void setCooldown(Plugin owner, Player player, NamespacedKey key, Duration duration) {
+    public synchronized void setCooldown(Player player, NamespacedKey key, Duration duration) {
         ensureMainThread();
-        Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(duration, "duration");
         if (duration.isNegative() || duration.isZero()) {
             throw new IllegalArgumentException("Cooldown duration must be greater than zero.");
         }
-        if (!owner.isEnabled()) {
-            throw new IllegalStateException("Cannot set a cooldown for a disabled plugin: " + owner.getName());
-        }
+        requireEnabledOwner(key);
         long expiresAtNanos = System.nanoTime() + duration.toNanos();
-        StoredCooldown cooldown = new StoredCooldown(owner, CooldownTimeMode.REAL_TIME, 0, expiresAtNanos);
+        StoredCooldown cooldown = new StoredCooldown(CooldownTimeMode.REAL_TIME, 0, expiresAtNanos);
         cooldowns.computeIfAbsent(player.getUniqueId(), ignored -> new HashMap<>()).put(key, cooldown);
     }
 
@@ -167,7 +161,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
                 iterator.remove();
                 continue;
             }
-            active.add(new CooldownInfo(playerId, cooldown.owner, entry.getKey(), cooldown.timeMode,
+            active.add(new CooldownInfo(playerId, entry.getKey(), cooldown.timeMode,
                     ticksLeft, millisLeft));
         }
         if (playerCooldowns.isEmpty()) {
@@ -176,18 +170,19 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         return List.copyOf(active);
     }
 
-    /** Clears cooldowns set by the given plugin for this player and returns the number removed. */
-    public synchronized int clearCooldowns(Player player, Plugin owner) {
+    /** Clears cooldowns in the given key's namespace for this player and returns the number removed. */
+    public synchronized int clearCooldowns(Player player, NamespacedKey namespaceKey) {
         ensureMainThread();
         Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(owner, "owner");
+        Objects.requireNonNull(namespaceKey, "namespaceKey");
         UUID playerId = player.getUniqueId();
         Map<NamespacedKey, StoredCooldown> playerCooldowns = cooldowns.get(playerId);
         if (playerCooldowns == null) {
             return 0;
         }
+        String namespace = namespaceKey.getNamespace();
         int before = playerCooldowns.size();
-        playerCooldowns.values().removeIf(cooldown -> cooldown.owner == owner);
+        playerCooldowns.keySet().removeIf(key -> key.getNamespace().equals(namespace));
         int removed = before - playerCooldowns.size();
         if (playerCooldowns.isEmpty()) {
             cooldowns.remove(playerId);
@@ -205,9 +200,9 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
 
     @EventHandler
     public synchronized void onPluginDisable(PluginDisableEvent event) {
-        Plugin disabledPlugin = event.getPlugin();
+        String disabledNamespace = event.getPlugin().getName().toLowerCase(Locale.ROOT);
         cooldowns.values().forEach(playerCooldowns ->
-                playerCooldowns.values().removeIf(cooldown -> cooldown.owner == disabledPlugin));
+                playerCooldowns.keySet().removeIf(key -> key.getNamespace().equals(disabledNamespace)));
         cooldowns.values().removeIf(Map::isEmpty);
     }
 
@@ -254,6 +249,17 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         return dividend / divisor + (dividend % divisor == 0L ? 0L : 1L);
     }
 
+    private static void requireEnabledOwner(NamespacedKey key) {
+        Plugin owner = Bukkit.getPluginManager().getPlugin(key.getNamespace());
+        if (owner == null) {
+            throw new IllegalArgumentException("No plugin is registered for cooldown key namespace '"
+                    + key.getNamespace() + "'.");
+        }
+        if (!owner.isEnabled()) {
+            throw new IllegalStateException("Cannot set a cooldown for disabled plugin " + owner.getName() + ".");
+        }
+    }
+
     private void ensureMainThread() {
         if (!Bukkit.isPrimaryThread()) {
             throw new IllegalStateException("Cooldown operations must run on the server's main thread.");
@@ -263,6 +269,6 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         }
     }
 
-    private record StoredCooldown(Plugin owner, CooldownTimeMode timeMode, int expiresAtTick, long expiresAtNanos) {
+    private record StoredCooldown(CooldownTimeMode timeMode, int expiresAtTick, long expiresAtNanos) {
     }
 }
