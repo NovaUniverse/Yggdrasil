@@ -62,6 +62,9 @@ public final class CommandManager implements Listener, AutoCloseable {
                 plugin.getLogger().warning("Command /" + registered.command.getName()
                         + " was registered with a fallback prefix because its label or alias is already in use.");
             }
+            plugin.getYggdrasilLogger().debug("Command", "Registered /" + registered.command.getName()
+                    + " for " + owner.getName()
+                    + (registeredWithoutFallback ? "." : " using a fallback prefix."));
         } catch (RuntimeException | Error exception) {
             unregister(registered);
             throw exception;

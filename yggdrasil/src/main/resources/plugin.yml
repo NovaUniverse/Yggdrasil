@@ -2,4 +2,3 @@ name: Yggdrasil
 version: 1.0.0
 main: net.novauniverse.yggdrasil.Yggdrasil
 api-version: '26.3'
-
