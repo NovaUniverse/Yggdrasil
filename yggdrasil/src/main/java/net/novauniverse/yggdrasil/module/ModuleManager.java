@@ -1,0 +1,460 @@
+package net.novauniverse.yggdrasil.module;
+
+import net.novauniverse.yggdrasil.Yggdrasil;
+import org.bukkit.NamespacedKey;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.Plugin;
+
+import java.io.IOException;
+import java.lang.reflect.Modifier;
+import java.net.JarURLConnection;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.logging.Level;
+
+/** Owns module registration, lifecycle, dependency ordering, and listener registrations. */
+public final class ModuleManager implements Listener, AutoCloseable {
+    private final Yggdrasil plugin;
+    private final Map<Class<? extends YggdrasilModule>, ModuleEntry> modules = new LinkedHashMap<>();
+    private boolean closed;
+
+    public ModuleManager(Yggdrasil plugin) {
+        this.plugin = Objects.requireNonNull(plugin, "plugin");
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    public synchronized boolean isRegistered(Class<? extends YggdrasilModule> moduleClass) {
+        return modules.containsKey(Objects.requireNonNull(moduleClass, "moduleClass"));
+    }
+
+    public synchronized boolean isRegistered(String namespacedKey) {
+        return findEntry(namespacedKey) != null;
+    }
+
+    public synchronized <T extends YggdrasilModule> T registerModule(
+            Plugin owner, Class<T> moduleClass) {
+        return registerModule(owner, moduleClass, false);
+    }
+
+    public synchronized <T extends YggdrasilModule> T registerModule(
+            Plugin owner, Class<T> moduleClass, boolean autoEnable) {
+        ensureOpen();
+        ensureMainThread();
+        Objects.requireNonNull(owner, "owner");
+        Objects.requireNonNull(moduleClass, "moduleClass");
+        if (!owner.isEnabled()) {
+            throw new IllegalStateException("Cannot register a module for a disabled plugin: " + owner.getName());
+        }
+        if (modules.containsKey(moduleClass)) {
+            throw new IllegalArgumentException("Module class is already registered: " + moduleClass.getName());
+        }
+
+        T module = instantiate(moduleClass);
+        NamespacedKey key = new NamespacedKey(owner, module.getName().toLowerCase(Locale.ROOT));
+        if (findEntry(key.toString()) != null) {
+            throw new IllegalArgumentException("A module is already registered with key " + key + ".");
+        }
+        module.attach(owner, key);
+        ModuleEntry entry = new ModuleEntry(module);
+        modules.put(moduleClass, entry);
+        plugin.getYggdrasilLogger().info("Module", "Registering " + key + ".");
+        plugin.getYggdrasilLogger().info("Module", "Loading " + key + ".");
+        try {
+            module.onLoad();
+            if (autoEnable) {
+                enableModule(moduleClass);
+            }
+        } catch (RuntimeException | Error exception) {
+            if (entry.state == State.LOADED) {
+                modules.remove(moduleClass);
+            }
+            throw exception;
+        }
+        return module;
+    }
+
+    /** Returns an immutable snapshot of all registered modules in registration order. */
+    public synchronized List<YggdrasilModule> getModules() {
+        return modules.values().stream().map(entry -> entry.module).toList();
+    }
+
+    public synchronized <T extends YggdrasilModule> T getModule(Class<T> moduleClass) {
+        Objects.requireNonNull(moduleClass, "moduleClass");
+        ModuleEntry entry = modules.get(moduleClass);
+        return entry == null ? null : moduleClass.cast(entry.module);
+    }
+
+    public synchronized YggdrasilModule getModule(String namespacedKey) {
+        ModuleEntry entry = findEntry(namespacedKey);
+        return entry == null ? null : entry.module;
+    }
+
+    public synchronized void enableModule(Class<? extends YggdrasilModule> moduleClass) {
+        ensureOpen();
+        ensureMainThread();
+        enable(findEntry(Objects.requireNonNull(moduleClass, "moduleClass")), new LinkedHashSet<>());
+    }
+
+    public synchronized void enableModule(String namespacedKey) {
+        ensureOpen();
+        ensureMainThread();
+        enable(findEntry(namespacedKey), new LinkedHashSet<>());
+    }
+
+    public synchronized void disableModule(Class<? extends YggdrasilModule> moduleClass) {
+        ensureMainThread();
+        disable(findEntry(Objects.requireNonNull(moduleClass, "moduleClass")), new LinkedHashSet<>());
+    }
+
+    public synchronized void disableModule(String namespacedKey) {
+        ensureMainThread();
+        disable(findEntry(namespacedKey), new LinkedHashSet<>());
+    }
+
+    public synchronized boolean isEnabled(Class<? extends YggdrasilModule> moduleClass) {
+        ModuleEntry entry = modules.get(Objects.requireNonNull(moduleClass, "moduleClass"));
+        return entry != null && entry.state == State.ENABLED;
+    }
+
+    public synchronized boolean isEnabled(String namespacedKey) {
+        ModuleEntry entry = findEntry(namespacedKey);
+        return entry != null && entry.state == State.ENABLED;
+    }
+
+    /** Finds and registers annotated modules under a package owned by the supplied plugin. */
+    public synchronized int scanForModules(Plugin owner, String packageName) {
+        ensureOpen();
+        ensureMainThread();
+        Objects.requireNonNull(owner, "owner");
+        String normalizedPackage = Objects.requireNonNull(packageName, "packageName").trim();
+        if (normalizedPackage.isEmpty()) {
+            throw new IllegalArgumentException("Package name cannot be blank.");
+        }
+        String packagePath = normalizedPackage.replace('.', '/');
+        Set<String> classNames = new LinkedHashSet<>();
+        try {
+            Enumeration<URL> resources = owner.getClass().getClassLoader().getResources(packagePath);
+            while (resources.hasMoreElements()) {
+                collectClassNames(resources.nextElement(), packagePath, classNames);
+            }
+        } catch (IOException | URISyntaxException exception) {
+            throw new IllegalStateException("Could not scan package " + normalizedPackage + ".", exception);
+        }
+
+        Map<Class<? extends YggdrasilModule>, Boolean> discoveredModules = new LinkedHashMap<>();
+        for (String className : classNames) {
+            try {
+                Class<?> discovered = Class.forName(className, false, owner.getClass().getClassLoader());
+                if (!YggdrasilModule.class.isAssignableFrom(discovered) || discovered == YggdrasilModule.class
+                        || Modifier.isAbstract(discovered.getModifiers()) || discovered.isInterface()) {
+                    continue;
+                }
+                AutoLoad autoLoad = discovered.getAnnotation(AutoLoad.class);
+                if (autoLoad == null) {
+                    continue;
+                }
+                @SuppressWarnings("unchecked")
+                Class<? extends YggdrasilModule> moduleClass = (Class<? extends YggdrasilModule>) discovered;
+                if (isRegistered(moduleClass)) {
+                    continue;
+                }
+                registerModule(owner, moduleClass, false);
+                discoveredModules.put(moduleClass, autoLoad.autoEnable());
+            } catch (ClassNotFoundException | LinkageError | RuntimeException exception) {
+                plugin.getLogger().log(Level.WARNING, "Could not load auto-load module class " + className + ".", exception);
+            }
+        }
+        discoveredModules.forEach((moduleClass, autoEnable) -> {
+            if (!autoEnable) {
+                return;
+            }
+            try {
+                enableModule(moduleClass);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.getLogger().log(Level.WARNING, "Could not auto-enable module " + moduleClass.getName() + ".", exception);
+            }
+        });
+        return discoveredModules.size();
+    }
+
+    /** Unregisters a module after disabling it and any enabled dependents. */
+    public synchronized void unregisterModule(Class<? extends YggdrasilModule> moduleClass) {
+        ensureMainThread();
+        ModuleEntry entry = modules.get(Objects.requireNonNull(moduleClass, "moduleClass"));
+        if (entry == null) {
+            return;
+        }
+        disable(entry, new LinkedHashSet<>());
+        modules.remove(moduleClass);
+        plugin.getYggdrasilLogger().info("Module", "Unregistered " + entry.module.getKey() + ".");
+    }
+
+    public synchronized void unregisterModule(String namespacedKey) {
+        ModuleEntry entry = findEntry(namespacedKey);
+        if (entry != null) {
+            unregisterModule(entry.module.getClass().asSubclass(YggdrasilModule.class));
+        }
+    }
+
+    @EventHandler
+    public synchronized void onPluginDisable(PluginDisableEvent event) {
+        removeOwnedModules(event.getPlugin());
+    }
+
+    @Override
+    public synchronized void close() {
+        if (closed) {
+            return;
+        }
+        ensureMainThread();
+        for (ModuleEntry entry : List.copyOf(modules.values())) {
+            try {
+                disable(entry, new LinkedHashSet<>());
+            } catch (RuntimeException | Error exception) {
+                plugin.getLogger().log(Level.SEVERE, "Could not disable module " + entry.module.getKey() + ".", exception);
+            }
+        }
+        for (ModuleEntry entry : List.copyOf(modules.values())) {
+            plugin.getYggdrasilLogger().info("Module", "Unregistered " + entry.module.getKey() + ".");
+        }
+        modules.clear();
+        closed = true;
+        HandlerList.unregisterAll(this);
+    }
+
+    private void removeOwnedModules(Plugin owner) {
+        for (ModuleEntry entry : List.copyOf(modules.values())) {
+            if (entry.module.getPlugin() != owner) {
+                continue;
+            }
+            try {
+                disable(entry, new LinkedHashSet<>());
+            } catch (RuntimeException | Error exception) {
+                plugin.getLogger().log(Level.SEVERE, "Could not disable module " + entry.module.getKey() + ".", exception);
+            }
+            modules.remove(entry.module.getClass());
+            plugin.getYggdrasilLogger().info("Module", "Unregistered " + entry.module.getKey() + ".");
+        }
+    }
+
+    private void enable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
+        if (entry == null) {
+            throw new IllegalArgumentException("Module is not registered.");
+        }
+        if (entry.state == State.ENABLED) {
+            return;
+        }
+        Class<? extends YggdrasilModule> moduleClass = entry.module.getClass().asSubclass(YggdrasilModule.class);
+        if (!path.add(moduleClass) || entry.state == State.ENABLING) {
+            throw new IllegalStateException("Circular module dependency involving " + entry.module.getKey() + ".");
+        }
+        if (entry.state == State.DISABLING) {
+            throw new IllegalStateException("Cannot enable a module while it is disabling: " + entry.module.getKey());
+        }
+        entry.state = State.ENABLING;
+        boolean hookStarted = false;
+        try {
+            for (Class<? extends YggdrasilModule> dependencyClass : entry.module.getDependencies()) {
+                if (!modules.containsKey(dependencyClass)) {
+                    throw new IllegalStateException("Module " + entry.module.getKey() + " requires unregistered module "
+                            + dependencyClass.getName() + ".");
+                }
+            }
+            for (Class<? extends YggdrasilModule> dependencyClass : entry.module.getDependencies()) {
+                ModuleEntry dependency = modules.get(dependencyClass);
+                enable(dependency, path);
+            }
+            plugin.getYggdrasilLogger().info("Module", "Enabling " + entry.module.getKey() + ".");
+            hookStarted = true;
+            entry.module.onEnable();
+            if (entry.module instanceof Listener listener) {
+                plugin.getServer().getPluginManager().registerEvents(listener, entry.module.getPlugin());
+                entry.listenerRegistered = true;
+            }
+            entry.state = State.ENABLED;
+        } catch (RuntimeException | Error exception) {
+            if (entry.listenerRegistered && entry.module instanceof Listener listener) {
+                HandlerList.unregisterAll(listener);
+                entry.listenerRegistered = false;
+            }
+            if (hookStarted) {
+                try {
+                    entry.module.onDisable();
+                } catch (RuntimeException | Error disableException) {
+                    exception.addSuppressed(disableException);
+                }
+            }
+            entry.state = State.LOADED;
+            throw exception;
+        } finally {
+            path.remove(moduleClass);
+        }
+    }
+
+    private void disable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
+        if (entry == null || entry.state == State.LOADED) {
+            return;
+        }
+        Class<? extends YggdrasilModule> moduleClass = entry.module.getClass().asSubclass(YggdrasilModule.class);
+        if (!path.add(moduleClass)) {
+            throw new IllegalStateException("Circular module dependency involving " + entry.module.getKey() + ".");
+        }
+        if (entry.state == State.ENABLING) {
+            throw new IllegalStateException("Cannot disable a module while it is enabling: " + entry.module.getKey());
+        }
+        if (entry.state == State.DISABLING) {
+            return;
+        }
+        entry.state = State.DISABLING;
+        Throwable failure = null;
+        try {
+            for (ModuleEntry candidate : List.copyOf(modules.values())) {
+                if (candidate.state != State.LOADED && candidate.module.getDependencies().contains(moduleClass)) {
+                    try {
+                        disable(candidate, path);
+                    } catch (RuntimeException | Error exception) {
+                        if (failure == null) {
+                            failure = exception;
+                        } else {
+                            failure.addSuppressed(exception);
+                        }
+                    }
+                }
+            }
+            if (entry.state != State.LOADED) {
+                plugin.getYggdrasilLogger().info("Module", "Disabling " + entry.module.getKey() + ".");
+                if (entry.listenerRegistered && entry.module instanceof Listener listener) {
+                    HandlerList.unregisterAll(listener);
+                    entry.listenerRegistered = false;
+                }
+                try {
+                    entry.module.onDisable();
+                } catch (RuntimeException | Error exception) {
+                    if (failure == null) {
+                        failure = exception;
+                    } else {
+                        failure.addSuppressed(exception);
+                    }
+                } finally {
+                    entry.state = State.LOADED;
+                }
+            }
+        } finally {
+            path.remove(moduleClass);
+        }
+        if (failure instanceof RuntimeException runtimeException) {
+            throw runtimeException;
+        }
+        if (failure instanceof Error error) {
+            throw error;
+        }
+    }
+
+    private ModuleEntry findEntry(String namespacedKey) {
+        NamespacedKey key = NamespacedKey.fromString(Objects.requireNonNull(namespacedKey, "namespacedKey"));
+        if (key == null) {
+            throw new IllegalArgumentException("Invalid namespaced module key: " + namespacedKey);
+        }
+        for (ModuleEntry entry : modules.values()) {
+            if (entry.module.getKey().equals(key)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private ModuleEntry findEntry(Class<? extends YggdrasilModule> moduleClass) {
+        return modules.get(moduleClass);
+    }
+
+    private static <T extends YggdrasilModule> T instantiate(Class<T> moduleClass) {
+        if (!YggdrasilModule.class.isAssignableFrom(moduleClass) || moduleClass.isInterface()
+                || Modifier.isAbstract(moduleClass.getModifiers())) {
+            throw new IllegalArgumentException("Module class must be a concrete YggdrasilModule: " + moduleClass.getName());
+        }
+        try {
+            var constructor = moduleClass.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            return constructor.newInstance();
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            throw new IllegalArgumentException("Could not construct module " + moduleClass.getName()
+                    + "; a no-argument constructor is required.", exception);
+        }
+    }
+
+    private static void collectClassNames(URL resource, String packagePath, Set<String> classNames)
+            throws IOException, URISyntaxException {
+        if (resource.getProtocol().equals("file")) {
+            Path directory = Path.of(resource.toURI());
+            try (var files = Files.walk(directory)) {
+                files.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".class"))
+                        .forEach(file -> classNames.add(className(packagePath,
+                                directory.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/"))));
+            }
+        } else if (resource.getProtocol().equals("jar")) {
+            JarURLConnection connection = (JarURLConnection) resource.openConnection();
+            connection.setUseCaches(false);
+            try (JarFile jar = connection.getJarFile()) {
+                Enumeration<JarEntry> entries = jar.entries();
+                while (entries.hasMoreElements()) {
+                    String name = entries.nextElement().getName();
+                    if (name.startsWith(packagePath + "/") && name.endsWith(".class")) {
+                        classNames.add(name.substring(0, name.length() - 6).replace('/', '.'));
+                    }
+                }
+            }
+        }
+    }
+
+    private static String className(String packagePath, String relativeClassPath) {
+        String fullClassPath = packagePath + "/" + relativeClassPath;
+        return fullClassPath.substring(0, fullClassPath.length() - 6).replace('/', '.');
+    }
+
+    private void ensureOpen() {
+        if (closed) {
+            throw new IllegalStateException("The module manager is closed.");
+        }
+    }
+
+    private void ensureMainThread() {
+        if (!plugin.getServer().isPrimaryThread()) {
+            throw new IllegalStateException("Module lifecycle operations must run on the server's main thread.");
+        }
+    }
+
+    private enum State {
+        LOADED,
+        ENABLING,
+        ENABLED,
+        DISABLING
+    }
+
+    private static final class ModuleEntry {
+        private final YggdrasilModule module;
+        private State state = State.LOADED;
+        private boolean listenerRegistered;
+
+        private ModuleEntry(YggdrasilModule module) {
+            this.module = module;
+        }
+    }
+}
+
+
+

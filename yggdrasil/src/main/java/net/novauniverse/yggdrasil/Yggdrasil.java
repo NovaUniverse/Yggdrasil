@@ -5,6 +5,8 @@ import net.novauniverse.yggdrasil.command.CommandRegistration;
 import net.novauniverse.yggdrasil.command.YggdrasilCommand;
 import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
+import net.novauniverse.yggdrasil.module.ModuleManager;
+import net.novauniverse.yggdrasil.module.modules.cooldown.CooldownManager;
 import net.novauniverse.yggdrasil.nms.NmsMapper;
 import org.bukkit.Bukkit;
 import org.bukkit.permissions.Permission;
@@ -20,6 +22,7 @@ public final class Yggdrasil extends JavaPlugin {
     private static Yggdrasil instance;
     private NmsMapper nmsMapper;
     private CommandManager commandManager;
+    private ModuleManager moduleManager;
     private LoggerManager loggerManager;
     private YggdrasilLogger yggdrasilLogger;
     private final Set<Permission> registeredPermissions = new HashSet<>();
@@ -40,6 +43,13 @@ public final class Yggdrasil extends JavaPlugin {
             throw new IllegalStateException("The command manager has not been initialized.");
         }
         return commandManager;
+    }
+
+    public ModuleManager getModuleManager() {
+        if (moduleManager == null) {
+            throw new IllegalStateException("The module manager has not been initialized.");
+        }
+        return moduleManager;
     }
 
     public LoggerManager getLoggerManager() {
@@ -139,11 +149,17 @@ public final class Yggdrasil extends JavaPlugin {
         }
 
         commandManager = new CommandManager(this);
+        moduleManager = new ModuleManager(this);
+        moduleManager.registerModule(this, CooldownManager.class, true);
         registerCommands(new YggdrasilCommand(loggerManager));
     }
 
     @Override
     public void onDisable() {
+        if (moduleManager != null) {
+            moduleManager.close();
+            moduleManager = null;
+        }
         if (commandManager != null) {
             commandManager.close();
             commandManager = null;

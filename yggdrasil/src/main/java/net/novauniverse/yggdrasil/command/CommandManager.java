@@ -90,6 +90,8 @@ public final class CommandManager implements Listener, AutoCloseable {
         if (registered.commandRegistered) {
             this.plugin.getNmsMapper().unregisterCommand(registered.command);
             registered.commandRegistered = false;
+            plugin.getYggdrasilLogger().debug("Command", "Unregistered /" + registered.command.getName()
+                    + " for " + registered.owner.getName() + ".");
         }
         for (Permission permission : registered.createdPermissions) {
             if (plugin.getServer().getPluginManager().getPermission(permission.getName()) == permission) {

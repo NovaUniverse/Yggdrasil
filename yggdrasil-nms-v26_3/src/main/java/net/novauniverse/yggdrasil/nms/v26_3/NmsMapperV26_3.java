@@ -4,6 +4,8 @@ import net.novauniverse.yggdrasil.nms.NmsMapper;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
+
+import java.util.List;
 import java.util.Map;
 
 public final class NmsMapperV26_3 extends NmsMapper {
@@ -17,7 +19,13 @@ public final class NmsMapperV26_3 extends NmsMapper {
 		Command command = (Command) commandObject;
 		CommandMap commandMap = Bukkit.getServer().getCommandMap();
 		Map<String, Command> knownCommands = commandMap.getKnownCommands();
-		knownCommands.entrySet().removeIf(entry -> entry.getValue() == command);
+		List<String> labels = knownCommands.entrySet().stream()
+				.filter(entry -> entry.getValue() == command)
+				.map(Map.Entry::getKey)
+				.toList();
+		for (String label : labels) {
+			knownCommands.remove(label, command);
+		}
 		command.unregister(commandMap);
 	}
 }
