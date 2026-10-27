@@ -1,12 +1,16 @@
 package net.novauniverse.yggdrasil;
 
+import net.novauniverse.yggdrasil.command.CommandManager;
+import net.novauniverse.yggdrasil.command.CommandRegistration;
 import net.novauniverse.yggdrasil.nms.NmsMapper;
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class Yggdrasil extends JavaPlugin {
     private static Yggdrasil instance;
     private NmsMapper nmsMapper;
+    private CommandManager commandManager;
 
     public static Yggdrasil getInstance() {
         return instance;
@@ -17,6 +21,23 @@ public final class Yggdrasil extends JavaPlugin {
             throw new IllegalStateException("The NMS mapper has not been initialized.");
         }
         return nmsMapper;
+    }
+
+    public CommandManager getCommandManager() {
+        if (commandManager == null) {
+            throw new IllegalStateException("The command manager has not been initialized.");
+        }
+        return commandManager;
+    }
+
+    /** Registers an annotated command handler owned by Yggdrasil. */
+    public CommandRegistration registerCommands(Object handler) {
+        return getCommandManager().register(handler);
+    }
+
+    /** Registers an annotated handler on behalf of another plugin. */
+    public CommandRegistration registerCommands(Plugin owner, Object handler) {
+        return getCommandManager().register(owner, handler);
     }
 
     @Override
@@ -45,11 +66,16 @@ public final class Yggdrasil extends JavaPlugin {
             return;
         }
 
-        // TODO: Initialize the Yggdrasil core plugin.
+        commandManager = new CommandManager(this);
     }
 
     @Override
     public void onDisable() {
+        if (commandManager != null) {
+            commandManager.close();
+            commandManager = null;
+        }
+        Bukkit.getScheduler().cancelTasks(this);
         nmsMapper = null;
         if (instance == this) {
             instance = null;
