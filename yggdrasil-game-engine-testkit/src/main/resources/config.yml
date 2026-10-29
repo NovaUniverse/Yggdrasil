@@ -1,0 +1,7 @@
+# Configuration options for the test kit will be added here as its features are implemented.
+
+# Enable team manager and register team provider
+use-teams: true
+
+# Amount of team to use in the team provider
+team-count: 12

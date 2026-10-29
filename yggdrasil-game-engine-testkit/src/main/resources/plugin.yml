@@ -1,0 +1,6 @@
+name: GameEngineTestKit
+version: 1.0.0
+main: net.novauniverse.yggdrasil.gameenginetestkit.GameEngineTestKit
+api-version: '26.3'
+depend: [Yggdrasil, YggdrasilGameEngine]
+

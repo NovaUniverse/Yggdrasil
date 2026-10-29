@@ -13,6 +13,7 @@ rootProject.name = "Yggdrasil"
 include(
     ":yggdrasil",
     ":yggdrasil-game-engine",
+    ":yggdrasil-game-engine-testkit",
     ":yggdrasil-nms-mapper",
     ":yggdrasil-nms-v26_3"
 )
