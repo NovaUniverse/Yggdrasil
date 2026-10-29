@@ -1,5 +1,6 @@
 package net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module;
 
+import com.google.gson.JsonObject;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 
 import java.util.UUID;
@@ -7,10 +8,12 @@ import java.util.UUID;
 /** Base class for behavior attached to a map in a minigame. */
 public abstract class MapModule {
     private final Game game;
+    private final JsonObject rawConfiguration;
 
     /** Creates a map module associated with the specified game. */
-    public MapModule(Game game) {
+    public MapModule(Game game, JsonObject configuration) {
         this.game = game;
+        this.rawConfiguration = configuration;
     }
 
     /**
@@ -43,5 +46,12 @@ public abstract class MapModule {
     /** Returns the game that owns this map module. */
     public Game getGame() {
         return game;
+    }
+
+    /**
+     * @return the raw JSON configuration used to create this map module. This is the same configuration that was passed to the constructor of this module.
+     */
+    public JsonObject getRawConfiguration() {
+        return rawConfiguration;
     }
 }
