@@ -7,6 +7,7 @@ import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.module.ModuleManager;
 import net.novauniverse.yggdrasil.module.modules.cooldown.CooldownManager;
+import net.novauniverse.yggdrasil.module.modules.team.TeamManager;
 import net.novauniverse.yggdrasil.nms.NmsMapper;
 import org.bukkit.Bukkit;
 import org.bukkit.permissions.Permission;
@@ -152,6 +153,7 @@ public final class Yggdrasil extends JavaPlugin {
         moduleManager = new ModuleManager(this);
 
         moduleManager.registerModule(this, CooldownManager.class);
+        moduleManager.registerModule(this, TeamManager.class);
 
         registerCommands(new YggdrasilCommand(loggerManager, moduleManager));
     }

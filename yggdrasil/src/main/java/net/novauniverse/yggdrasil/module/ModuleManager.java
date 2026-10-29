@@ -33,24 +33,29 @@ public final class ModuleManager implements Listener, AutoCloseable {
     private final Map<Class<? extends YggdrasilModule>, ModuleEntry> modules = new LinkedHashMap<>();
     private boolean closed;
 
+    /** Creates the manager and registers its plugin-lifecycle listener. */
     public ModuleManager(Yggdrasil plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
+    /** Returns whether the given module class has been registered. */
     public synchronized boolean isRegistered(Class<? extends YggdrasilModule> moduleClass) {
         return modules.containsKey(Objects.requireNonNull(moduleClass, "moduleClass"));
     }
 
+    /** Returns whether a module with the given namespaced key has been registered. */
     public synchronized boolean isRegistered(String namespacedKey) {
         return findEntry(namespacedKey) != null;
     }
 
+    /** Registers and loads a module without enabling it. */
     public synchronized <T extends YggdrasilModule> T registerModule(
             Plugin owner, Class<T> moduleClass) {
         return registerModule(owner, moduleClass, false);
     }
 
+    /** Registers and loads a module, optionally enabling it after loading. */
     public synchronized <T extends YggdrasilModule> T registerModule(
             Plugin owner, Class<T> moduleClass, boolean autoEnable) {
         ensureOpen();
@@ -93,44 +98,52 @@ public final class ModuleManager implements Listener, AutoCloseable {
         return modules.values().stream().map(entry -> entry.module).toList();
     }
 
+    /** Returns a registered module by class, or {@code null} if it is not registered. */
     public synchronized <T extends YggdrasilModule> T getModule(Class<T> moduleClass) {
         Objects.requireNonNull(moduleClass, "moduleClass");
         ModuleEntry entry = modules.get(moduleClass);
         return entry == null ? null : moduleClass.cast(entry.module);
     }
 
+    /** Returns a registered module by namespaced key, or {@code null} if absent. */
     public synchronized YggdrasilModule getModule(String namespacedKey) {
         ModuleEntry entry = findEntry(namespacedKey);
         return entry == null ? null : entry.module;
     }
 
+    /** Enables a registered module and its dependencies. */
     public synchronized void enableModule(Class<? extends YggdrasilModule> moduleClass) {
         ensureOpen();
         ensureMainThread();
         enable(findEntry(Objects.requireNonNull(moduleClass, "moduleClass")), new LinkedHashSet<>());
     }
 
+    /** Enables a registered module and its dependencies by namespaced key. */
     public synchronized void enableModule(String namespacedKey) {
         ensureOpen();
         ensureMainThread();
         enable(findEntry(namespacedKey), new LinkedHashSet<>());
     }
 
+    /** Disables a module and any enabled modules that depend on it. */
     public synchronized void disableModule(Class<? extends YggdrasilModule> moduleClass) {
         ensureMainThread();
         disable(findEntry(Objects.requireNonNull(moduleClass, "moduleClass")), new LinkedHashSet<>());
     }
 
+    /** Disables a module and its enabled dependents by namespaced key. */
     public synchronized void disableModule(String namespacedKey) {
         ensureMainThread();
         disable(findEntry(namespacedKey), new LinkedHashSet<>());
     }
 
+    /** Returns whether the specified registered module is enabled. */
     public synchronized boolean isEnabled(Class<? extends YggdrasilModule> moduleClass) {
         ModuleEntry entry = modules.get(Objects.requireNonNull(moduleClass, "moduleClass"));
         return entry != null && entry.state == State.ENABLED;
     }
 
+    /** Returns whether the module with the specified key is enabled. */
     public synchronized boolean isEnabled(String namespacedKey) {
         ModuleEntry entry = findEntry(namespacedKey);
         return entry != null && entry.state == State.ENABLED;
@@ -204,6 +217,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         plugin.getYggdrasilLogger().info("Module", "Unregistered " + entry.module.getKey() + ".");
     }
 
+    /** Unregisters a module by key after disabling it and its dependents. */
     public synchronized void unregisterModule(String namespacedKey) {
         ModuleEntry entry = findEntry(namespacedKey);
         if (entry != null) {
@@ -211,11 +225,13 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Removes modules owned by a plugin when that plugin is disabled. */
     @EventHandler
     public synchronized void onPluginDisable(PluginDisableEvent event) {
         removeOwnedModules(event.getPlugin());
     }
 
+    /** Disables and unregisters every module, then releases this manager's listener. */
     @Override
     public synchronized void close() {
         if (closed) {
@@ -237,6 +253,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         HandlerList.unregisterAll(this);
     }
 
+    /** Disables and removes every module belonging to the supplied plugin. */
     private void removeOwnedModules(Plugin owner) {
         for (ModuleEntry entry : List.copyOf(modules.values())) {
             if (entry.module.getPlugin() != owner) {
@@ -252,6 +269,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Enables dependencies recursively while detecting cycles and tracking rollback. */
     private void enable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
         if (entry == null) {
             throw new IllegalArgumentException("Module is not registered.");
@@ -306,6 +324,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Disables enabled dependents before the selected module and aggregates failures. */
     private void disable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
         if (entry == null || entry.state == State.LOADED) {
             return;
@@ -365,6 +384,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Finds a module entry by parsing and comparing its namespaced key. */
     private ModuleEntry findEntry(String namespacedKey) {
         NamespacedKey key = NamespacedKey.fromString(Objects.requireNonNull(namespacedKey, "namespacedKey"));
         if (key == null) {
@@ -378,10 +398,12 @@ public final class ModuleManager implements Listener, AutoCloseable {
         return null;
     }
 
+    /** Finds a module entry by implementation class. */
     private ModuleEntry findEntry(Class<? extends YggdrasilModule> moduleClass) {
         return modules.get(moduleClass);
     }
 
+    /** Constructs a concrete module using its no-argument constructor. */
     private static <T extends YggdrasilModule> T instantiate(Class<T> moduleClass) {
         if (!YggdrasilModule.class.isAssignableFrom(moduleClass) || moduleClass.isInterface()
                 || Modifier.isAbstract(moduleClass.getModifiers())) {
@@ -397,6 +419,7 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Adds class names found in a package directory or JAR resource. */
     private static void collectClassNames(URL resource, String packagePath, Set<String> classNames)
             throws IOException, URISyntaxException {
         if (resource.getProtocol().equals("file")) {
@@ -421,35 +444,45 @@ public final class ModuleManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Converts a package-relative class-file path to a fully qualified class name. */
     private static String className(String packagePath, String relativeClassPath) {
         String fullClassPath = packagePath + "/" + relativeClassPath;
         return fullClassPath.substring(0, fullClassPath.length() - 6).replace('/', '.');
     }
 
+    /** Throws if this manager has already been closed. */
     private void ensureOpen() {
         if (closed) {
             throw new IllegalStateException("The module manager is closed.");
         }
     }
 
+    /** Throws if a module lifecycle operation is not on the server thread. */
     private void ensureMainThread() {
         if (!plugin.getServer().isPrimaryThread()) {
             throw new IllegalStateException("Module lifecycle operations must run on the server's main thread.");
         }
     }
 
+    /** Internal lifecycle state of a registered module. */
     private enum State {
+        /** Constructed, loaded, or disabled. */
         LOADED,
+        /** Its enable hook is currently running. */
         ENABLING,
+        /** Fully enabled with listeners registered. */
         ENABLED,
+        /** Its disable hook is currently running. */
         DISABLING
     }
 
+    /** Tracks one module and its current lifecycle state. */
     private static final class ModuleEntry {
         private final YggdrasilModule module;
         private State state = State.LOADED;
         private boolean listenerRegistered;
 
+        /** Creates a lifecycle entry for a loaded module instance. */
         private ModuleEntry(YggdrasilModule module) {
             this.module = module;
         }

@@ -15,6 +15,7 @@ public abstract class YggdrasilModule {
     private Plugin plugin;
     private NamespacedKey key;
 
+    /** Creates a module with a name used to form its owner-specific key. */
     protected YggdrasilModule(String name) {
         String moduleName = Objects.requireNonNull(name, "name").trim();
         if (moduleName.isEmpty()) {
@@ -28,6 +29,7 @@ public abstract class YggdrasilModule {
         dependencies.add(Objects.requireNonNull(dependency, "dependency"));
     }
 
+    /** Returns this module's configured name. */
     public final String getName() {
         return name;
     }
@@ -40,6 +42,7 @@ public abstract class YggdrasilModule {
         return key;
     }
 
+    /** Returns the plugin that owns this module after registration. */
     public final Plugin getPlugin() {
         if (plugin == null) {
             throw new IllegalStateException("This module has not been registered.");
@@ -47,10 +50,12 @@ public abstract class YggdrasilModule {
         return plugin;
     }
 
+    /** Returns the module classes that must be enabled before this module. */
     public final Set<Class<? extends YggdrasilModule>> getDependencies() {
         return Collections.unmodifiableSet(dependencies);
     }
 
+    /** Associates this module instance with its owner and generated key. */
     final void attach(Plugin owner, NamespacedKey moduleKey) {
         if (plugin != null) {
             throw new IllegalStateException("This module instance is already registered.");

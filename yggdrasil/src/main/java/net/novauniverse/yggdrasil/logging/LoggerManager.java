@@ -31,6 +31,7 @@ public final class LoggerManager implements Listener, AutoCloseable {
     private LogLevel consoleLevel;
     private volatile boolean closed;
 
+    /** Creates the manager, loads its configuration, and registers its player listener. */
     public LoggerManager(Yggdrasil plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.configFile = new File(plugin.getDataFolder(), "logger.yml");
@@ -53,20 +54,24 @@ public final class LoggerManager implements Listener, AutoCloseable {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
+    /** Creates a logger without a default system label. */
     public YggdrasilLogger createLogger() {
         return createLogger(null);
     }
 
+    /** Creates a logger that uses {@code name} as its default system label. */
     public YggdrasilLogger createLogger(String name) {
         ensureOpen();
         String normalizedName = name == null || name.isBlank() ? null : name.trim();
         return new YggdrasilLogger(this, normalizedName);
     }
 
+    /** Returns the current console logging threshold. */
     public LogLevel getConsoleLevel() {
         return consoleLevel;
     }
 
+    /** Changes and persists the console logging threshold. */
     public void setConsoleLevel(LogLevel level) {
         ensureOpen();
         LogLevel updatedLevel = Objects.requireNonNull(level, "level");
@@ -80,18 +85,21 @@ public final class LoggerManager implements Listener, AutoCloseable {
         consoleLevel = updatedLevel;
     }
 
+    /** Returns a player's override, or the level implied by their permissions. */
     public LogLevel getPlayerLevel(Player player) {
         Objects.requireNonNull(player, "player");
         LogLevel override = playerOverrides.get(player.getUniqueId());
         return override == null ? defaultPlayerLevel(player) : override;
     }
 
+    /** Sets a temporary logging threshold override for a player. */
     public void setPlayerLevel(Player player, LogLevel level) {
         ensureOpen();
         Objects.requireNonNull(player, "player");
         playerOverrides.put(player.getUniqueId(), Objects.requireNonNull(level, "level"));
     }
 
+    /** Formats and dispatches a message to eligible console and player recipients. */
     void log(LogLevel level, String system, String message) {
         if (closed || level == LogLevel.NONE) {
             return;
@@ -114,11 +122,13 @@ public final class LoggerManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Removes a player's temporary logging override when they leave. */
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         playerOverrides.remove(event.getPlayer().getUniqueId());
     }
 
+    /** Stops logging, clears player overrides, and unregisters this manager's listeners. */
     @Override
     public void close() {
         if (closed) {
@@ -129,6 +139,7 @@ public final class LoggerManager implements Listener, AutoCloseable {
         HandlerList.unregisterAll(this);
     }
 
+    /** Loads the configured console threshold, creating a default configuration if needed. */
     private void loadConfiguration() {
         YamlConfiguration configuration = YamlConfiguration.loadConfiguration(configFile);
         String configuredLevel = configuration.getString("level");
@@ -161,6 +172,7 @@ public final class LoggerManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Determines the player's default threshold from their Yggdrasil log permissions. */
     private static LogLevel defaultPlayerLevel(Player player) {
         LogLevel level = LogLevel.INFO;
         boolean foundPermission = false;
@@ -177,6 +189,7 @@ public final class LoggerManager implements Listener, AutoCloseable {
         return level;
     }
 
+    /** Builds a colored message component for display. */
     private Component format(LogLevel level, String system, String message) {
         Component line = Component.empty();
         if (system != null && !system.isBlank()) {
@@ -190,6 +203,7 @@ public final class LoggerManager implements Listener, AutoCloseable {
                 .append(Component.text(message, NamedTextColor.WHITE));
     }
 
+    /** Throws if this manager has already been closed. */
     private void ensureOpen() {
         if (closed) {
             throw new IllegalStateException("The Yggdrasil logger manager is closed.");

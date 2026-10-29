@@ -10,14 +10,19 @@ import org.bukkit.permissions.PermissionDefault;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface Subcommand {
+    /** Space-separated path relative to the root, or empty for the root command. */
     String value() default "";
 
+    /** Explicit permission node, or empty to derive one from the command path. */
     String permission() default "";
 
+    /** Human-readable description of this command route. */
     String description() default "";
 
+    /** Permission description, inheriting the root description when empty. */
     String permissionDescription() default "";
 
+    /** Default access policy for this route's permission. */
     PermissionDefault permissionDefault() default PermissionDefault.OP;
 }
 

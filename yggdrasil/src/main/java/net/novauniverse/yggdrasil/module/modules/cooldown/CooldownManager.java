@@ -29,15 +29,18 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
     private final Map<UUID, Map<NamespacedKey, StoredCooldown>> cooldowns = new HashMap<>();
     private BukkitTask cleanupTask;
 
+    /** Creates the cooldown module. */
     public CooldownManager() {
         super("cooldown");
     }
 
+    /** Starts periodic removal of expired cooldowns. */
     @Override
     public void onEnable() {
         cleanupTask = Bukkit.getScheduler().runTaskTimer(getPlugin(), this::purgeExpired, 20L, 20L);
     }
 
+    /** Cancels cleanup and clears all tracked cooldowns when the module is disabled. */
     @Override
     public synchronized void onDisable() {
         if (cleanupTask != null) {
@@ -93,6 +96,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         cooldowns.computeIfAbsent(player.getUniqueId(), ignored -> new HashMap<>()).put(key, cooldown);
     }
 
+    /** Returns whether the player currently has an active cooldown with this key. */
     public synchronized boolean hasCooldown(Player player, NamespacedKey key) {
         return findActive(player, key) != null;
     }
@@ -198,6 +202,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         return removed == null ? 0 : removed.size();
     }
 
+    /** Removes cooldowns belonging to the namespace of a plugin being disabled. */
     @EventHandler
     public synchronized void onPluginDisable(PluginDisableEvent event) {
         String disabledNamespace = event.getPlugin().getName().toLowerCase(Locale.ROOT);
@@ -206,6 +211,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         cooldowns.values().removeIf(Map::isEmpty);
     }
 
+    /** Finds the cooldown and removes it if it has expired. */
     private StoredCooldown findActive(Player player, NamespacedKey key) {
         ensureMainThread();
         Objects.requireNonNull(player, "player");
@@ -226,29 +232,35 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         return cooldown;
     }
 
+    /** Removes expired entries and empty per-player maps. */
     private synchronized void purgeExpired() {
         cooldowns.values().forEach(playerCooldowns -> playerCooldowns.values().removeIf(this::isExpired));
         cooldowns.values().removeIf(Map::isEmpty);
     }
 
+    /** Determines expiration using the clock selected by the cooldown. */
     private boolean isExpired(StoredCooldown cooldown) {
         return cooldown.timeMode == CooldownTimeMode.TICKS
                 ? remainingTicks(cooldown) <= 0L
                 : remainingNanos(cooldown) <= 0L;
     }
 
+    /** Calculates a non-negative number of ticks remaining. */
     private static long remainingTicks(StoredCooldown cooldown) {
         return Math.max(0, cooldown.expiresAtTick - Bukkit.getCurrentTick());
     }
 
+    /** Calculates a non-negative duration remaining on the monotonic clock. */
     private static long remainingNanos(StoredCooldown cooldown) {
         return Math.max(0L, cooldown.expiresAtNanos - System.nanoTime());
     }
 
+    /** Divides non-negative values while rounding any fraction up. */
     private static long ceilDiv(long dividend, long divisor) {
         return dividend / divisor + (dividend % divisor == 0L ? 0L : 1L);
     }
 
+    /** Ensures the plugin named by a cooldown key exists and is enabled. */
     private static void requireEnabledOwner(NamespacedKey key) {
         Plugin owner = Bukkit.getPluginManager().getPlugin(key.getNamespace());
         if (owner == null) {
@@ -260,6 +272,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         }
     }
 
+    /** Ensures cooldown operations run on the server thread while this module is enabled. */
     private void ensureMainThread() {
         if (!Bukkit.isPrimaryThread()) {
             throw new IllegalStateException("Cooldown operations must run on the server's main thread.");
@@ -269,6 +282,7 @@ public final class CooldownManager extends YggdrasilModule implements Listener {
         }
     }
 
+    /** Internal expiration data, storing either a tick or monotonic-time deadline. */
     private record StoredCooldown(CooldownTimeMode timeMode, int expiresAtTick, long expiresAtNanos) {
     }
 }

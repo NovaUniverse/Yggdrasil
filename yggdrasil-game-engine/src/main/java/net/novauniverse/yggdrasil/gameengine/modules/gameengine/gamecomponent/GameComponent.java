@@ -1,0 +1,74 @@
+package net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent;
+
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
+import org.bukkit.plugin.Plugin;
+
+import java.util.UUID;
+
+/**
+ * Game components are modular behaviors that can be added to games.
+ * They are registered by calling AbstractGame#addGameComponent(Class) in the constructor of the game and are automatically loaded, started, and ended when the game is loaded, started, and ended.
+ * A component can also implement {@link org.bukkit.event.Listener} and will then also have their listeners automatically registered when game starts and unregister when game ends.
+ */
+public abstract class GameComponent {
+    private final Game game;
+
+    /**
+     * Creates a component associated with the specified game.
+     *
+     * @param game game that owns this component
+     */
+    public GameComponent(Game game) {
+        this.game = game;
+    }
+
+    /**
+     * Returns the game that owns this component.
+     *
+     * @return the owning game
+     */
+    public Game getGame() {
+        return game;
+    }
+
+    /**
+     * Returns the plugin associated with this component's game.
+     *
+     * @return the owning plugin
+     */
+    public Plugin getPlugin() {
+        return game.getPlugin();
+    }
+
+    /**
+     * Called when game is loaded. This is called before the onLoad() method of the game itself, so components can be used to set up the game before it is loaded.
+     */
+    public void onLoad() {}
+
+    /**
+     * Called when game is about to start. This is called before the onStart() method of the game itself, so components can be used to set up the game before it is started.
+     */
+    public void preStart() {}
+
+    /**
+     * Called when game is started. This is called after the onStart() method of the game itself, so components can be used to set up the game after it is started.
+     */
+    public void onStart() {}
+
+    /**
+     * Called when game is ended. This is called after the onEnd() method of the game itself, so components can be used to clean up the game after it is ended.
+     */
+    public void onEnd(String reason) {}
+
+    /**
+     * Called when a player is added to the game. This is called after player gets added to the player array.
+     * @param uuid The {@link UUID} of the player that was added to the game.
+     */
+    public void onPlayerAdded(UUID uuid) {}
+
+    /**
+     * Called when a player is removed from the game. This is called after player gets removed from the player array.
+     * @param uuid The {@link UUID} of the player that was removed from the game.
+     */
+    public void onPlayerRemoved(UUID uuid) {}
+}

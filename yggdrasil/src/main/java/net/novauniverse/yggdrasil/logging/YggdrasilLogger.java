@@ -7,24 +7,38 @@ public final class YggdrasilLogger {
     private final LoggerManager manager;
     private final String defaultSystem;
 
+    /** Creates a logger routed through the given manager. */
     YggdrasilLogger(LoggerManager manager, String defaultSystem) {
         this.manager = Objects.requireNonNull(manager, "manager");
         this.defaultSystem = defaultSystem;
     }
 
+    /** Logs a trace message using this logger's default system. */
     public void trace(String message) { log(LogLevel.TRACE, message); }
+    /** Logs a trace message under the specified system name. */
     public void trace(String system, String message) { log(LogLevel.TRACE, system, message); }
+    /** Logs a debug message using this logger's default system. */
     public void debug(String message) { log(LogLevel.DEBUG, message); }
+    /** Logs a debug message under the specified system name. */
     public void debug(String system, String message) { log(LogLevel.DEBUG, system, message); }
+    /** Logs an informational message using this logger's default system. */
     public void info(String message) { log(LogLevel.INFO, message); }
+    /** Logs an informational message under the specified system name. */
     public void info(String system, String message) { log(LogLevel.INFO, system, message); }
+    /** Logs a warning using this logger's default system. */
     public void warning(String message) { log(LogLevel.WARNING, message); }
+    /** Logs a warning under the specified system name. */
     public void warning(String system, String message) { log(LogLevel.WARNING, system, message); }
+    /** Logs an error using this logger's default system. */
     public void error(String message) { log(LogLevel.ERROR, message); }
+    /** Logs an error under the specified system name. */
     public void error(String system, String message) { log(LogLevel.ERROR, system, message); }
+    /** Logs a critical message using this logger's default system. */
     public void critical(String message) { log(LogLevel.CRITICAL, message); }
+    /** Logs a critical message under the specified system name. */
     public void critical(String system, String message) { log(LogLevel.CRITICAL, system, message); }
 
+    /** Logs at the selected level using this logger's default system. */
     public void log(LogLevel level, String message) {
         log(level, defaultSystem, message);
     }

@@ -32,6 +32,7 @@ public final class CommandManager implements Listener, AutoCloseable {
     private final Map<Plugin, List<RegisteredCommands>> registrations = new HashMap<>();
     private boolean closed;
 
+    /** Creates the manager and listens for owner-plugin shutdowns. */
     public CommandManager(Yggdrasil plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -74,6 +75,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         return new CommandRegistration(this, registered);
     }
 
+    /** Unregisters all commands owned by the plugin that is shutting down. */
     @EventHandler
     public synchronized void onPluginDisable(PluginDisableEvent event) {
         List<RegisteredCommands> ownerRegistrations = registrations.remove(event.getPlugin());
@@ -82,6 +84,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Removes a command and permissions created for its registration. */
     synchronized void unregister(RegisteredCommands registered) {
         if (!plugin.getServer().isPrimaryThread()) {
             plugin.getServer().getScheduler().runTask(plugin, () -> unregister(registered));
@@ -107,6 +110,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Unregisters all managed commands and listeners. */
     @Override
     public synchronized void close() {
         if (closed) {
@@ -118,6 +122,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         HandlerList.unregisterAll(this);
     }
 
+    /** Validates handler annotations and builds the command routes and completions. */
     private RegisteredCommands inspect(Plugin owner, Object handler) {
         Command declaration = handler.getClass().getAnnotation(Command.class);
         if (declaration == null) {
@@ -183,6 +188,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         return registered;
     }
 
+    /** Registers permissions declared by the inspected handler when not already present. */
     private void registerPermissions(RegisteredCommands registered) {
         for (Map.Entry<String, PermissionDefinition> entry : registered.permissions.entrySet()) {
             String permissionName = entry.getKey();
@@ -196,6 +202,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Validates supported handler signatures before they are exposed as commands. */
     private void validateHandlerMethod(Method method, boolean completion) {
         if (Modifier.isStatic(method.getModifiers())) {
             throw new IllegalArgumentException("Command handler methods must not be static: " + method.getName());
@@ -216,6 +223,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Normalizes and validates a command label, alias, or route token. */
     private static String validateCommandName(String name, String description) {
         String normalized = Objects.requireNonNull(name, description).trim().toLowerCase(Locale.ROOT);
         if (normalized.isEmpty() || normalized.contains(" ") || normalized.contains(":")) {
@@ -224,6 +232,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         return normalized;
     }
 
+    /** Splits and validates a space-separated command path. */
     private static List<String> pathTokens(String path) {
         if (path == null || path.isBlank()) {
             return List.of();
@@ -233,6 +242,7 @@ public final class CommandManager implements Listener, AutoCloseable {
                 .toList();
     }
 
+    /** Resolves an explicit permission name or derives one from its owner and path. */
     private static String permissionName(String configured, Plugin owner, String defaultPath) {
         if (!configured.isBlank()) {
             return configured.trim();
@@ -240,26 +250,31 @@ public final class CommandManager implements Listener, AutoCloseable {
         return owner.getName().toLowerCase(Locale.ROOT) + ".command." + defaultPath.toLowerCase(Locale.ROOT);
     }
 
+    /** Throws if command registration is attempted after shutdown. */
     private void ensureOpen() {
         if (closed) {
             throw new IllegalStateException("The Yggdrasil command manager is closed.");
         }
     }
 
+    /** Throws when a command lifecycle operation is not on the server thread. */
     private void ensureMainThread() {
         if (!plugin.getServer().isPrimaryThread()) {
             throw new IllegalStateException("Commands must be registered on the server's main thread.");
         }
     }
 
+    /** Bukkit command adapter that dispatches execution and completion to a handler. */
     private static final class HandlerCommand extends org.bukkit.command.Command {
         private final RegisteredCommands registered;
 
+        /** Creates the Bukkit representation for one registered root command. */
         private HandlerCommand(String name, List<String> aliases, String description, RegisteredCommands registered) {
             super(name, description, "/" + name, aliases);
             this.registered = registered;
         }
 
+        /** Resolves and invokes the matching permitted route. */
         @Override
         public boolean execute(@NonNull CommandSender sender, @NonNull String commandLabel,
                                @NonNull String @NonNull [] args) {
@@ -285,6 +300,7 @@ public final class CommandManager implements Listener, AutoCloseable {
             }
         }
 
+        /** Collects permitted route labels and handler-provided suggestions. */
         @Override
         public @NonNull List<String> tabComplete(@NonNull CommandSender sender, @NonNull String alias,
                                                  @NonNull String @NonNull [] args) {
@@ -332,6 +348,7 @@ public final class CommandManager implements Listener, AutoCloseable {
             return suggestions.stream().distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
         }
 
+        /** Returns whether the first {@code count} input tokens match the route path. */
         private boolean prefixMatches(List<String> path, List<String> input, int count) {
             if (input.size() < count) {
                 return false;
@@ -345,6 +362,7 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Invokes a handler method with the supported sender and argument parameters. */
     private static Object invoke(Method method, Object handler, CommandSender sender, String[] args)
             throws ReflectiveOperationException {
         List<Object> parameters = new ArrayList<>();
@@ -365,12 +383,14 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Stores a command path, its permission, handler method, and completions. */
     private static final class Route {
         private final List<String> path;
         private final String permission;
         private final Method method;
         private final List<Completion> completions = new ArrayList<>();
 
+        /** Creates a route from its parsed path and handler metadata. */
         private Route(List<String> path, String permission, Method method) {
             this.path = path;
             this.permission = permission;
@@ -378,12 +398,15 @@ public final class CommandManager implements Listener, AutoCloseable {
         }
     }
 
+    /** Associates a completion handler with its argument position. */
     private record Completion(Method method, int argument) {
     }
 
+    /** Holds the description and default policy for a command permission. */
     private record PermissionDefinition(String description, PermissionDefault defaultValue) {
     }
 
+    /** Mutable registration state shared by the command adapter and manager. */
     static final class RegisteredCommands {
         private final Plugin owner;
         private final Object handler;
@@ -393,11 +416,13 @@ public final class CommandManager implements Listener, AutoCloseable {
         private HandlerCommand command;
         private boolean commandRegistered;
 
+        /** Creates registration state for a plugin-owned handler instance. */
         private RegisteredCommands(Plugin owner, Object handler) {
             this.owner = owner;
             this.handler = handler;
         }
 
+        /** Adds a permission definition, rejecting conflicting duplicate declarations. */
         private void addPermission(PermissionDefinition definition, String permissionName) {
             PermissionDefinition existing = permissions.putIfAbsent(permissionName, definition);
             if (existing != null && !existing.equals(definition)) {
@@ -406,6 +431,7 @@ public final class CommandManager implements Listener, AutoCloseable {
             }
         }
 
+        /** Returns the matching route with the longest path, if one exists. */
         private Route resolve(List<String> input) {
             return routes.values().stream()
                     .filter(route -> route.path.size() <= input.size())
