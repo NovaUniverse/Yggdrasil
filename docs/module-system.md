@@ -58,7 +58,11 @@ The manager also supports namespaced-key operations, for example:
 manager.enableModule("exampleplugin:greeter");
 manager.disableModule("exampleplugin:greeter");
 boolean running = manager.isEnabled("exampleplugin:greeter");
+GreeterModule greeter = manager.require(GreeterModule.class);
+var byKey = manager.require("exampleplugin:greeter");
 ```
+
+`require(GreeterModule.class)` and `require("exampleplugin:greeter")` enable the registered module and its dependencies if it is not already enabled, then return its instance. Calling `require` for an already-enabled module is a no-op. If the module has not been registered, `require` throws `IllegalStateException`; it does not register or load the module.
 
 `getModule(GreeterModule.class)` returns the requested module type (or `null` if it is not registered). `getModule("exampleplugin:greeter")` returns a `YggdrasilModule` (or `null`). `getModules()` returns an immutable snapshot of registered modules.
 

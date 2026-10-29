@@ -1,0 +1,39 @@
+# MultiverseManager's Java API is always available. Set this to true to have
+# worlds declared below loaded automatically when Yggdrasil starts.
+enable-multiverse: false
+
+# Fallback for worlds without their own unload-player-action: KICK or SEND_TO_PRIMARY_WORLD.
+default-unload-player-action: SEND_TO_PRIMARY_WORLD
+
+# Managed dimensions are loaded when the module starts and stored under
+# <primary-save>/dimensions/<yggdrasil-namespace>/<world-name>/.
+# The primary overworld's own dimension data is not used as a managed world.
+worlds: []
+
+# Example configurations:
+# worlds:
+#   - name: minigame_flat
+#     source: SEED                 # SEED, RANDOM, BLANK, or TEMPLATE
+#     seed: 42                     # SEED only; numeric or string seed
+#     preset: minecraft:flat       # Optional Paper WorldType preset
+#     generator-settings: '{"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}'
+#     retention: PERMANENT         # PERMANENT loads existing data; TEMPORARY replaces existing data on first load
+#     autosave: true
+#     environment: NORMAL          # NORMAL, NETHER, or THE_END
+#     unload-player-action: KICK   # Optional per-world override
+#
+#   - name: minigame_void
+#     source: BLANK                # Empty/void chunk generator
+#     retention: TEMPORARY
+#     autosave: false
+#
+#   - name: minigame_template
+#     source: TEMPLATE
+#     template: templates/minigame.zip # Dimension snapshot with region/ at its root; relative to plugins/Yggdrasil/
+#     retention: TEMPORARY
+#     autosave: true
+
+
+
+
+

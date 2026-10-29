@@ -31,6 +31,8 @@ import java.util.function.Consumer;
  * <p>
  * Builders created from an existing stack work on a clone, and {@link #build()} returns a fresh
  * clone so changes to the result do not mutate the builder.
+ *
+ * @param <B> concrete builder type used to preserve fluent return types
  */
 public class ItemBuilder<B extends ItemBuilder<B>> {
     private final ItemStack item;
@@ -157,6 +159,7 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         }
     }
 
+    /** Applies a change to metadata of the expected subtype, failing if the item does not support it. */
     protected final <M extends ItemMeta> void editTypedMeta(Class<M> metaType, Consumer<M> editor) {
         Objects.requireNonNull(metaType, "metaType");
         Objects.requireNonNull(editor, "editor");
@@ -169,6 +172,7 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         });
     }
 
+    /** Returns this instance as its concrete fluent builder type. */
     @SuppressWarnings("unchecked")
     protected final B self() {
         return (B) this;
@@ -185,6 +189,7 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
 
     /** Builder for a player head with an optional owner or custom skin texture. */
     public static final class PlayerHead extends ItemBuilder<PlayerHead> {
+        /** Creates a builder for a player head. */
         public PlayerHead() {
             super(Material.PLAYER_HEAD);
         }
@@ -211,12 +216,19 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
          * Applies an unsigned Mojang textures profile property encoded as Base64.
          *
          * @param base64Texture encoded value of the profile's {@code textures} property
+         * @return this builder
          */
         public PlayerHead texture(String base64Texture) {
             return texture(base64Texture, null);
         }
 
-        /** Applies a Base64 texture property with its Mojang signature. */
+        /**
+         * Applies a Base64 texture property with its optional Mojang signature.
+         *
+         * @param base64Texture encoded value of the profile's {@code textures} property
+         * @param signature signature accompanying the texture value, or {@code null} if unsigned
+         * @return this builder
+         */
         public PlayerHead texture(String base64Texture, String signature) {
             String texture = Objects.requireNonNull(base64Texture, "base64Texture");
             if (texture.isBlank()) {
@@ -233,32 +245,38 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
 
     /** Builder for a written book. */
     public static final class Book extends ItemBuilder<Book> {
+        /** Creates a builder for a written book. */
         public Book() {
             super(Material.WRITTEN_BOOK);
         }
 
+        /** Sets the book's title. */
         public Book title(Component title) {
             editTypedMeta(BookMeta.class, meta -> meta.title(Objects.requireNonNull(title, "title")));
             return this;
         }
 
+        /** Sets the book's author. */
         public Book author(Component author) {
             editTypedMeta(BookMeta.class, meta -> meta.author(Objects.requireNonNull(author, "author")));
             return this;
         }
 
+        /** Replaces the book's pages. */
         public Book pages(List<Component> pages) {
             List<Component> pageCopy = List.copyOf(Objects.requireNonNull(pages, "pages"));
             editTypedMeta(BookMeta.class, meta -> meta.pages(pageCopy));
             return this;
         }
 
+        /** Appends one page to the book. */
         public Book addPage(Component page) {
             Objects.requireNonNull(page, "page");
             editTypedMeta(BookMeta.class, meta -> meta.addPages(page));
             return this;
         }
 
+        /** Sets the book's generation state. */
         public Book generation(BookMeta.Generation generation) {
             Objects.requireNonNull(generation, "generation");
             editTypedMeta(BookMeta.class, meta -> meta.setGeneration(generation));
@@ -268,41 +286,54 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
 
     /** Builder for potions, splash potions, and lingering potions. */
     public static final class Potion extends ItemBuilder<Potion> {
+        /** Creates a builder for a regular potion. */
         public Potion() {
             this(Material.POTION);
         }
 
+        /**
+         * Creates a potion builder for a material with potion metadata, such as a potion,
+         * splash potion, or lingering potion.
+         *
+         * @param material potion item material
+         */
         public Potion(Material material) {
             super(requireMetaMaterial(material, PotionMeta.class));
         }
 
+        /** Sets the potion's base type. */
         public Potion baseType(PotionType type) {
             Objects.requireNonNull(type, "type");
             editTypedMeta(PotionMeta.class, meta -> meta.setBasePotionType(type));
             return this;
         }
 
+        /** Sets the potion's custom color. */
         public Potion color(Color color) {
             editTypedMeta(PotionMeta.class, meta -> meta.setColor(Objects.requireNonNull(color, "color")));
             return this;
         }
 
+        /** Adds a custom effect, optionally replacing an effect of the same type. */
         public Potion effect(PotionEffect effect, boolean overwrite) {
             Objects.requireNonNull(effect, "effect");
             editTypedMeta(PotionMeta.class, meta -> meta.addCustomEffect(effect, overwrite));
             return this;
         }
 
+        /** Adds or replaces a custom effect of the same type. */
         public Potion effect(PotionEffect effect) {
             return effect(effect, true);
         }
 
+        /** Removes all custom effects of the specified type. */
         public Potion removeEffect(PotionEffectType effectType) {
             Objects.requireNonNull(effectType, "effectType");
             editTypedMeta(PotionMeta.class, meta -> meta.removeCustomEffect(effectType));
             return this;
         }
 
+        /** Removes all custom effects from the potion. */
         public Potion clearEffects() {
             editTypedMeta(PotionMeta.class, PotionMeta::clearCustomEffects);
             return this;
@@ -311,14 +342,17 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
 
     /** Builder for an enchanted book with stored enchantments. */
     public static final class EnchantedBook extends ItemBuilder<EnchantedBook> {
+        /** Creates a builder for an enchanted book. */
         public EnchantedBook() {
             super(Material.ENCHANTED_BOOK);
         }
 
+        /** Adds a stored enchantment while respecting its normal level restrictions. */
         public EnchantedBook storedEnchant(Enchantment enchantment, int level) {
             return storedEnchant(enchantment, level, false);
         }
 
+        /** Adds a stored enchantment. */
         public EnchantedBook storedEnchant(Enchantment enchantment, int level, boolean ignoreLevelRestriction) {
             Objects.requireNonNull(enchantment, "enchantment");
             editTypedMeta(EnchantmentStorageMeta.class,
@@ -326,6 +360,7 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             return this;
         }
 
+        /** Removes a stored enchantment. */
         public EnchantedBook removeStoredEnchant(Enchantment enchantment) {
             Objects.requireNonNull(enchantment, "enchantment");
             editTypedMeta(EnchantmentStorageMeta.class, meta -> meta.removeStoredEnchant(enchantment));
@@ -335,14 +370,21 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
 
     /** Builder for leather armor pieces. */
     public static final class LeatherArmor extends ItemBuilder<LeatherArmor> {
+        /** Creates a builder for a leather chestplate. */
         public LeatherArmor() {
             this(Material.LEATHER_CHESTPLATE);
         }
 
+        /**
+         * Creates a builder for the specified leather armor piece.
+         *
+         * @param material leather helmet, chestplate, leggings, or boots
+         */
         public LeatherArmor(Material material) {
             super(requireLeatherArmorMaterial(material));
         }
 
+        /** Sets the leather armor's dye color. */
         public LeatherArmor color(Color color) {
             editTypedMeta(LeatherArmorMeta.class, meta -> meta.setColor(Objects.requireNonNull(color, "color")));
             return this;
@@ -357,6 +399,9 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         }
     }
 }
+
+
+
 
 
 

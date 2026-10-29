@@ -125,6 +125,44 @@ public final class ModuleManager implements Listener, AutoCloseable {
         enable(findEntry(namespacedKey), new LinkedHashSet<>());
     }
 
+    /**
+     * Requires a registered module, enabling it and its dependencies if it is not already enabled.
+     *
+     * @param moduleClass module implementation class
+     * @param <T> module type
+     * @return the enabled module instance
+     * @throws IllegalStateException if the module has not been registered
+     */
+    public synchronized <T extends YggdrasilModule> T require(Class<T> moduleClass) {
+        ensureOpen();
+        ensureMainThread();
+        Objects.requireNonNull(moduleClass, "moduleClass");
+        ModuleEntry entry = modules.get(moduleClass);
+        if (entry == null) {
+            throw new IllegalStateException("Module has not been registered: " + moduleClass.getName());
+        }
+        enable(entry, new LinkedHashSet<>());
+        return moduleClass.cast(entry.module);
+    }
+
+    /**
+     * Requires a registered module by namespaced key, enabling it and its dependencies if necessary.
+     *
+     * @param namespacedKey registered module key
+     * @return the enabled module instance
+     * @throws IllegalStateException if no module is registered with that key
+     */
+    public synchronized YggdrasilModule require(String namespacedKey) {
+        ensureOpen();
+        ensureMainThread();
+        ModuleEntry entry = findEntry(namespacedKey);
+        if (entry == null) {
+            throw new IllegalStateException("Module has not been registered: " + namespacedKey);
+        }
+        enable(entry, new LinkedHashSet<>());
+        return entry.module;
+    }
+
     /** Disables a module and any enabled modules that depend on it. */
     public synchronized void disableModule(Class<? extends YggdrasilModule> moduleClass) {
         ensureMainThread();

@@ -1,5 +1,6 @@
 package net.novauniverse.yggdrasil.gameengine.modules.gameengine;
 
+import net.novauniverse.yggdrasil.Yggdrasil;
 import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEndedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerAddedEvent;
@@ -62,14 +63,12 @@ public abstract class Game implements Listener {
         if(loaded) {
             throw new IllegalStateException("Game is already loaded.");
         }
-        this.gameComponents.forEach(c -> {
-            try {
-                c.onLoad();
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling onLoad() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
+        for (GameComponent component : gameComponents) {
+            component.onLoad();
+            for (var module : component.getRequiredModules()) {
+                Yggdrasil.getInstance().getModuleManager().require(module);
             }
-        });
+        }
         this.onLoad();
         loaded = true;
     }
@@ -86,38 +85,30 @@ public abstract class Game implements Listener {
         if(isRunning) {
             throw new IllegalStateException("Game is already running.");
         }
-        this.getGameEngineLogger().info("Starting game " + this.getClass().getName());
+        try {
+            this.getGameEngineLogger().info("Starting game " + this.getClass().getName());
 
-        this.gameComponents.forEach(c -> {
-            try {
-                if(c instanceof Listener) {
-                    Bukkit.getPluginManager().registerEvents((Listener) c, this.plugin);
+            for (GameComponent component : gameComponents) {
+                if (component instanceof Listener listener) {
+                    Bukkit.getPluginManager().registerEvents(listener, plugin);
                 }
-                c.preStart();
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling preStart() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
+                component.preStart();
             }
-        });
 
-        Bukkit.getPluginManager().registerEvents(this, this.plugin);
+            Bukkit.getPluginManager().registerEvents(this, plugin);
 
-        this.gameComponents.forEach(c -> {
-            try {
-                if(c instanceof Listener) {
-                    Bukkit.getPluginManager().registerEvents((Listener) c, this.plugin);
-                }
-                c.onStart();
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling onStart() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
+            for (GameComponent component : gameComponents) {
+                component.onStart();
             }
-        });
 
-        this.onStart();
-        isRunning = true;
-        GameStartedEvent event = new GameStartedEvent(this);
-        Bukkit.getPluginManager().callEvent(event);
+            this.onStart();
+            isRunning = true;
+            Bukkit.getPluginManager().callEvent(new GameStartedEvent(this));
+        } catch (Exception exception) {
+            this.getGameEngineLogger().critical("An exception occurred while starting game "
+                    + this.getClass().getName() + ". " + exception.getClass().getName());
+            exception.printStackTrace();
+        }
     }
 
     /**
@@ -133,21 +124,21 @@ public abstract class Game implements Listener {
         }
         this.getGameEngineLogger().info("Ending game " + this.getClass().getName() + " with reason: " + reason);
         HandlerList.unregisterAll(this);
-        this.gameComponents.forEach(c -> {
+        for (GameComponent component : gameComponents) {
             try {
-                if(c instanceof Listener) {
-                    HandlerList.unregisterAll((Listener) c);
+                if (component instanceof Listener listener) {
+                    HandlerList.unregisterAll(listener);
                 }
-                c.onEnd(reason);
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling onEnd() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
+                component.onEnd(reason);
+            } catch (Exception exception) {
+                this.getGameEngineLogger().error("An exception occurred while calling onEnd() on game component "
+                        + component.getClass().getName() + ". " + exception.getClass().getName());
+                exception.printStackTrace();
             }
-        });
+        }
         this.onEnd(reason);
         isRunning = false;
-        GameEndedEvent event = new GameEndedEvent(this, reason);
-        Bukkit.getPluginManager().callEvent(event);
+        Bukkit.getPluginManager().callEvent(new GameEndedEvent(this, reason));
         return true;
     }
 
@@ -203,6 +194,16 @@ public abstract class Game implements Listener {
      */
     protected void onEnd(String reason) {}
 
+    /** Returns whether the player UUID is currently in this game. */
+    public boolean isPlayerInGame(UUID uuid) {
+        return players.contains(uuid);
+    }
+
+    /** Returns whether the player is currently in this game. */
+    public boolean isPlayerInGame(OfflinePlayer player) {
+        return isPlayerInGame(player.getUniqueId());
+    }
+
     /**
      * Returns the live list of player UUIDs currently participating in this game.
      *
@@ -223,16 +224,10 @@ public abstract class Game implements Listener {
             return false;
         }
         players.add(uuid);
-        GamePlayerAddedEvent event = new GamePlayerAddedEvent(this, uuid);
-        Bukkit.getPluginManager().callEvent(event);
-        this.gameComponents.forEach(c -> {
-            try {
-                c.onPlayerAdded(uuid);
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling onPlayerAdded() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
-            }
-        });
+        Bukkit.getPluginManager().callEvent(new GamePlayerAddedEvent(this, uuid));
+        for (GameComponent component : gameComponents) {
+            component.onPlayerAdded(uuid);
+        }
         return true;
     }
 
@@ -258,16 +253,10 @@ public abstract class Game implements Listener {
             return false;
         }
         players.remove(uuid);
-        GamePlayerRemovedEvent event = new GamePlayerRemovedEvent(this, uuid, killer);
-        Bukkit.getPluginManager().callEvent(event);
-        this.gameComponents.forEach(c -> {
-            try {
-                c.onPlayerRemoved(uuid);
-            } catch (Exception e) {
-                this.getGameEngineLogger().error("An exception occurred while calling onPlayerRemoved() on game component " + c.getClass().getName() + ". " + e.getClass().getName());
-                e.printStackTrace();
-            }
-        });
+        Bukkit.getPluginManager().callEvent(new GamePlayerRemovedEvent(this, uuid, killer));
+        for (GameComponent component : gameComponents) {
+            component.onPlayerRemoved(uuid);
+        }
         return true;
     }
 
@@ -289,6 +278,11 @@ public abstract class Game implements Listener {
      */
     public YggdrasilLogger getGameEngineLogger() {
         return YggdrasilGameEngine.getInstance().getYggdrasilLogger();
+    }
+
+    /** Returns the registered game manager. */
+    public GameManager getGameManager() {
+        return Yggdrasil.getInstance().getModuleManager().getModule(GameManager.class);
     }
 
     /**

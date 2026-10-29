@@ -6,6 +6,7 @@ import net.novauniverse.yggdrasil.commands.YggdrasilCommand;
 import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.module.ModuleManager;
+import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
 import net.novauniverse.yggdrasil.module.modules.cooldown.CooldownManager;
 import net.novauniverse.yggdrasil.module.modules.team.TeamManager;
 import net.novauniverse.yggdrasil.nms.NmsMapper;
@@ -15,10 +16,15 @@ import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.logging.Level;
 
+/** Core Paper plugin that initializes and exposes Yggdrasil services. */
 public final class Yggdrasil extends JavaPlugin {
     private static Yggdrasil instance;
     private NmsMapper nmsMapper;
@@ -28,10 +34,12 @@ public final class Yggdrasil extends JavaPlugin {
     private YggdrasilLogger yggdrasilLogger;
     private final Set<Permission> registeredPermissions = new HashSet<>();
 
+    /** Returns the enabled Yggdrasil plugin instance, or {@code null} when it is not enabled. */
     public static Yggdrasil getInstance() {
         return instance;
     }
 
+    /** Returns the initialized version-specific NMS mapper. */
     public NmsMapper getNmsMapper() {
         if (nmsMapper == null) {
             throw new IllegalStateException("The NMS mapper has not been initialized.");
@@ -39,6 +47,7 @@ public final class Yggdrasil extends JavaPlugin {
         return nmsMapper;
     }
 
+    /** Returns the initialized command manager. */
     public CommandManager getCommandManager() {
         if (commandManager == null) {
             throw new IllegalStateException("The command manager has not been initialized.");
@@ -46,6 +55,7 @@ public final class Yggdrasil extends JavaPlugin {
         return commandManager;
     }
 
+    /** Returns the initialized module manager. */
     public ModuleManager getModuleManager() {
         if (moduleManager == null) {
             throw new IllegalStateException("The module manager has not been initialized.");
@@ -53,6 +63,7 @@ public final class Yggdrasil extends JavaPlugin {
         return moduleManager;
     }
 
+    /** Returns the initialized logger manager. */
     public LoggerManager getLoggerManager() {
         if (loggerManager == null) {
             throw new IllegalStateException("The logger manager has not been initialized.");
@@ -60,6 +71,7 @@ public final class Yggdrasil extends JavaPlugin {
         return loggerManager;
     }
 
+    /** Returns the initialized logger configured for Yggdrasil itself. */
     public YggdrasilLogger getYggdrasilLogger() {
         if (yggdrasilLogger == null) {
             throw new IllegalStateException("The Yggdrasil logger has not been initialized.");
@@ -67,18 +79,22 @@ public final class Yggdrasil extends JavaPlugin {
         return yggdrasilLogger;
     }
 
+    /** Creates a logger using the default logger name. */
     public YggdrasilLogger createLogger() {
         return getLoggerManager().createLogger();
     }
 
+    /** Creates a logger with the specified system name. */
     public YggdrasilLogger createLogger(String name) {
         return getLoggerManager().createLogger(name);
     }
 
+    /** Registers a permission with the default operator-only policy. */
     public Permission registerPermission(String permission) {
         return registerPermission(permission, PermissionDefault.OP);
     }
 
+    /** Registers a permission using the specified default policy. */
     public Permission registerPermission(String permission, PermissionDefault defaultValue) {
         return registerPermission(permission, defaultValue, "Yggdrasil permission");
     }
@@ -114,6 +130,7 @@ public final class Yggdrasil extends JavaPlugin {
         return getCommandManager().register(owner, handler);
     }
 
+    /** Initializes Yggdrasil services, modules, and built-in commands when the plugin enables. */
     @Override
     public void onEnable() {
         instance = this;
@@ -155,9 +172,20 @@ public final class Yggdrasil extends JavaPlugin {
         moduleManager.registerModule(this, CooldownManager.class);
         moduleManager.registerModule(this, TeamManager.class);
 
-        registerCommands(new YggdrasilCommand(loggerManager, moduleManager));
+        Path multiverseConfig = getDataFolder().toPath().resolve("multiverse.yml");
+        if (!Files.exists(multiverseConfig, LinkOption.NOFOLLOW_LINKS)) {
+            saveResource("multiverse.yml", false);
+        }
+        try {
+            moduleManager.registerModule(this, MultiverseManager.class, true);
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.SEVERE, "Could not enable MultiverseManager.", exception);
+        }
+
+        registerCommands(new YggdrasilCommand(this, loggerManager, moduleManager));
     }
 
+    /** Releases registered modules, commands, loggers, permissions, and scheduled tasks. */
     @Override
     public void onDisable() {
         if (moduleManager != null) {

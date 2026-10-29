@@ -1,8 +1,11 @@
 package net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent;
 
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
+import net.novauniverse.yggdrasil.module.YggdrasilModule;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -12,6 +15,7 @@ import java.util.UUID;
  */
 public abstract class GameComponent {
     private final Game game;
+    private final List<Class<? extends YggdrasilModule>> requiredModules = new ArrayList<>();
 
     /**
      * Creates a component associated with the specified game.
@@ -71,4 +75,14 @@ public abstract class GameComponent {
      * @param uuid The {@link UUID} of the player that was removed from the game.
      */
     public void onPlayerRemoved(UUID uuid) {}
+
+    /** Declares a Yggdrasil module that must be enabled when this component loads. */
+    protected void addModuleRequirement(Class<? extends YggdrasilModule> moduleClass) {
+        requiredModules.add(moduleClass);
+    }
+
+    /** Returns an immutable snapshot of the modules required by this component. */
+    public List<Class<? extends YggdrasilModule>> getRequiredModules() {
+        return List.copyOf(requiredModules);
+    }
 }

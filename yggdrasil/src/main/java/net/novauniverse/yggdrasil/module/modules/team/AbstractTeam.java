@@ -16,37 +16,48 @@ import java.util.UUID;
 import java.time.Duration;
 import java.util.stream.Collectors;
 
+/** Base representation of a team and the operations available to its members. */
 public abstract class AbstractTeam {
     private UUID uuid;
 
+    /** Creates a team with its stable identifier. */
     public AbstractTeam(UUID uuid) {
         this.uuid = Objects.requireNonNull(uuid, "uuid cannot be null");
     }
 
+    /** Returns the UUIDs of the members of this team. */
     public abstract List<UUID> getMembers();
 
+    /** Returns the Adventure text color associated with this team. */
     public abstract TextColor getTextColor();
 
+    /** Returns the Bukkit dye color associated with this team. */
     public abstract DyeColor getDyeColor();
 
+    /** Returns the display name of this team. */
     public abstract String getDisplayName();
 
+    /** Returns the players on this team who are currently online. */
     public List<Player> getOnlinePlayers() {
         return Bukkit.getServer().getOnlinePlayers().stream().filter(this::isMember).collect(Collectors.toUnmodifiableList());
     }
 
+    /** Returns whether the supplied player belongs to this team. */
     public boolean isMember(OfflinePlayer player) {
         return getMembers().contains(player.getUniqueId());
     }
 
+    /** Returns whether the supplied UUID belongs to this team. */
     public boolean isMember(UUID uuid) {
         return getMembers().contains(uuid);
     }
 
+    /** Returns whether this team currently has any online members. */
     public boolean hasOnlineMembers() {
         return !getOnlinePlayers().isEmpty();
     }
 
+    /** Returns a randomly selected online member, or {@code null} if none are online. */
     @Nullable
     public Player getRandomOnlineMember() {
         List<Player> onlinePlayers = getOnlinePlayers();
@@ -56,14 +67,22 @@ public abstract class AbstractTeam {
         return onlinePlayers.get((int) (Math.random() * onlinePlayers.size()));
     }
 
+    /** Returns this team's stable identifier. */
     public UUID getUuid() {
         return uuid;
     }
 
+    /** Returns the number of members in this team. */
     public int size() {
         return getMembers().size();
     }
 
+    /**
+     * Compares teams by UUID; a UUID object with the same value is also considered equal.
+     *
+     * @param obj object to compare
+     * @return {@code true} when the identifiers match
+     */
     @Override
     public boolean equals(Object obj) {
         if (obj instanceof AbstractTeam) {
@@ -77,26 +96,32 @@ public abstract class AbstractTeam {
         return false;
     }
 
+    /** Sends a message to every online member. */
     public void broadcastMessage(TextComponent message) {
         getOnlinePlayers().forEach(player -> player.sendMessage(message));
     }
 
+    /** Plays a sound for every online member using default volume and pitch. */
     public void playSound(Sound sound) {
         playSound(sound, 1.0f, 1.0f);
     }
 
+    /** Plays a sound for every online member using the specified volume and default pitch. */
     public void playSound(Sound sound, float volume) {
         playSound(sound, volume, 1.0f);
     }
 
+    /** Plays a sound for every online member using the specified volume and pitch. */
     public void playSound(Sound sound, float volume, float pitch) {
         getOnlinePlayers().forEach(player -> player.playSound(player.getLocation(), sound, volume, pitch));
     }
 
+    /** Sends an action-bar message to every online member. */
     public void sendActionBarMessage(TextComponent message) {
         getOnlinePlayers().forEach(player -> player.sendActionBar(message));
     }
 
+    /** Displays a timed title and subtitle to every online member. Durations are measured in ticks. */
     public void sentTitleMessage(TextComponent title, TextComponent subtitle, int fadeIn, int stay, int fadeOut) {
         Title message = Title.title(title, subtitle, Title.Times.times(
                 Duration.ofMillis(fadeIn * 50L),

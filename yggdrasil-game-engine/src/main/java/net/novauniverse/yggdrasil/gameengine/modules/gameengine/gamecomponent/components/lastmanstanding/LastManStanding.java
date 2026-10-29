@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A game component that ends the game when only one player is left in the game.
+ * A game component that ends the game when only one player or team is left in the game and sets the winner.
  */
 public class LastManStanding extends GameComponent {
     private final Task checkTask;

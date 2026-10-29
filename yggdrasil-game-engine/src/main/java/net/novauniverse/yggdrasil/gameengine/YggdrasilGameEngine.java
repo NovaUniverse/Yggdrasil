@@ -29,6 +29,7 @@ public final class YggdrasilGameEngine extends JavaPlugin {
         // TODO: Shut down the Yggdrasil game engine.
     }
 
+    /** Returns the logger configured for the game-engine plugin. */
     public YggdrasilLogger getYggdrasilLogger() {
         return yggdrasilLogger;
     }
