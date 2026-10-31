@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.novauniverse.yggdrasil"
-version = "1.0.0"
+version = "1.0.0-SNAPSHOT"
 extra["paperApiVersion"] = "26.3.build.223-stable"
 
 allprojects {
