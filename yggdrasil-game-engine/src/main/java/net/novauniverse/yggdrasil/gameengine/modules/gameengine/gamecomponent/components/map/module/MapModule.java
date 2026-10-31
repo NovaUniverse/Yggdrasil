@@ -5,24 +5,38 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 
 import java.util.UUID;
 
-/** Base class for behavior attached to a map in a minigame. */
+/**
+ * Base class for behavior configured on a selected map in a game.
+ * Map modules are constructed from their map JSON object and receive lifecycle and player callbacks through
+ * {@link net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.GameMap}.
+ * Implementations that also implement Bukkit's {@link org.bukkit.event.Listener} are registered for events
+ * while their game is running.
+ */
 public abstract class MapModule {
     private final Game game;
     private final JsonObject rawConfiguration;
 
-    /** Creates a map module associated with the specified game. */
+    /**
+     * Creates a map module associated with the specified game and configuration.
+     *
+     * @param game game that owns the module
+     * @param configuration module-specific JSON configuration
+     */
     public MapModule(Game game, JsonObject configuration) {
         this.game = game;
         this.rawConfiguration = configuration;
     }
 
     /**
-     * Called when game is started. This is called after the onStart() method of the game itself, so components can be used to set up the game after it is started.
+     * Called while the game is starting, after the owning {@code GameMap} component's start setup and before the
+     * owning {@code Game}'s {@code onStart()} hook.
      */
     public void onStart() {}
 
     /**
-     * Called when game is ended. This is called after the onEnd() method of the game itself, so components can be used to clean up the game after it is ended.
+     * Called while the game is ending, after this module's event listeners are unregistered and before the owning
+     * {@code Game}'s {@code onEnd(String)} hook.
+     * @param reason explanation for ending the game
      */
     public void onEnd(String reason) {}
 
@@ -43,13 +57,19 @@ public abstract class MapModule {
      */
     public void onPlayerRemoved(UUID uuid) {}
 
-    /** Returns the game that owns this map module. */
+    /**
+     * Returns the game that owns this map module.
+     *
+     * @return the owning game
+     */
     public Game getGame() {
         return game;
     }
 
     /**
-     * @return the raw JSON configuration used to create this map module. This is the same configuration that was passed to the constructor of this module.
+     * Returns the raw JSON configuration used to create this map module.
+     *
+     * @return the configuration object passed to the constructor
      */
     public JsonObject getRawConfiguration() {
         return rawConfiguration;

@@ -39,29 +39,63 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
     private CommandRegistration devKitCommandRegistration;
     private final List<Player> waitingPlayers = new ArrayList<>();
 
+    /** Creates the test-kit plugin entry point. */
+    public GameEngineTestKit() {
+    }
+
+    /**
+     * Returns the enabled test-kit instance, or {@code null} when it is unavailable.
+     *
+     * @return test-kit instance, or {@code null} when disabled
+     */
     public static GameEngineTestKit getInstance() {
         return instance;
     }
 
+    /**
+     * Returns the logger configured for this test kit.
+     *
+     * @return test-kit logger
+     */
     public YggdrasilLogger getYLogger() {
         return logger;
     }
 
+    /**
+     * Removes a joining player from the waiting list so they are not populated twice.
+     *
+     * @param event player-join event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
         waitingPlayers.remove(event.getPlayer());
     }
 
+    /**
+     * Announces a game-start event for test-kit diagnostics.
+     *
+     * @param event game-start event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onGameStarted(GameStartedEvent event) {
         Bukkit.getServer().broadcast(Component.text(event.getClass().getName(), NamedTextColor.AQUA));
     }
 
+    /**
+     * Announces a game-end event for test-kit diagnostics.
+     *
+     * @param event game-end event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onGameEnded(GameEndedEvent event) {
         Bukkit.getServer().broadcast(Component.text(event.getClass().getName(), NamedTextColor.AQUA));
     }
 
+    /**
+     * Announces that a player joined the active game.
+     *
+     * @param event game-player-added event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onGamePlayerAdded(GamePlayerAddedEvent event) {
         String name = event.getUuid().toString();
@@ -72,6 +106,11 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
         Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + name, NamedTextColor.AQUA));
     }
 
+    /**
+     * Announces that a player left the active game.
+     *
+     * @param event game-player-removed event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onGamePlayerRemoved(GamePlayerRemovedEvent event) {
         String name = event.getUuid().toString();
@@ -157,6 +196,7 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
         getLogger().info("GameEngineTestKit disabled.");
     }
 
+    /** Returns and consumes the waiting-player list when the game starts. */
     @Override
     public List<Player> populate() {
         return this.waitingPlayers;

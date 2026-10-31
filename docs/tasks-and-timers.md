@@ -136,3 +136,4 @@ Hooks of both kinds use the timer's `TimeMode` and `ExecutionMode`. `clearHooks(
 - `setCallback(Runnable)` replaces the completion callback; pass `null` to remove it.
 
 Timer hooks are kept in a priority queue, so tick mode checks the next threshold rather than scanning every hook on every tick. Millisecond mode schedules its next wake for the next hook or completion; it does not poll every millisecond. In `Sync` mode, callbacks run on the server thread; in `Async` mode, they run asynchronously. Do not access Bukkit/Paper server state from asynchronous callbacks.
+

@@ -64,7 +64,11 @@ public abstract class Game implements Listener {
         this.name = name;
     }
 
-    /** Returns the display name for this game. */
+    /**
+     * Returns the display name for this game.
+     *
+     * @return the configured display name
+     */
     public String getName() {
         return name;
     }
@@ -97,7 +101,11 @@ public abstract class Game implements Listener {
         loaded = true;
     }
 
-    /** Returns whether this game's load lifecycle has completed successfully. */
+    /**
+     * Returns whether this game's load lifecycle has completed successfully.
+     *
+     * @return {@code true} after loading has completed
+     */
     public boolean isLoaded() {
         return loaded;
     }
@@ -261,12 +269,22 @@ public abstract class Game implements Listener {
      */
     protected void onEnd(String reason) {}
 
-    /** Returns whether the player UUID is currently in this game. */
+    /**
+     * Returns whether the player UUID is currently in this game.
+     *
+     * @param uuid player UUID to check
+     * @return {@code true} if the UUID is a game participant
+     */
     public boolean isPlayerInGame(UUID uuid) {
         return players.contains(uuid);
     }
 
-    /** Returns whether the player is currently in this game. */
+    /**
+     * Returns whether the player is currently in this game.
+     *
+     * @param player player to check
+     * @return {@code true} if the player is a game participant
+     */
     public boolean isPlayerInGame(OfflinePlayer player) {
         return isPlayerInGame(player.getUniqueId());
     }
@@ -362,7 +380,11 @@ public abstract class Game implements Listener {
         return YggdrasilGameEngine.getInstance().getYggdrasilLogger();
     }
 
-    /** Returns the registered game manager. */
+    /**
+     * Returns the registered game manager.
+     *
+     * @return the game manager, or {@code null} if it is unavailable
+     */
     public GameManager getGameManager() {
         return Yggdrasil.getInstance().getModuleManager().getModule(GameManager.class);
     }
@@ -376,7 +398,13 @@ public abstract class Game implements Listener {
         return gameComponents;
     }
 
-    /** Returns the component assignable to the requested class, or {@code null}. */
+    /**
+     * Returns the component assignable to the requested class, or {@code null}.
+     *
+     * @param <T> requested component type
+     * @param componentClass component class to look up
+     * @return matching component, or {@code null} if none is attached
+     */
     public <T extends GameComponent> T getGameComponent(Class<T> componentClass) {
         Objects.requireNonNull(componentClass, "componentClass");
         for (GameComponent component : gameComponents) {
@@ -387,7 +415,13 @@ public abstract class Game implements Listener {
         return null;
     }
 
-    /** Returns the component assignable to the requested class as an Optional */
+    /**
+     * Returns the component assignable to the requested class as an {@link Optional}.
+     *
+     * @param <T> requested component type
+     * @param componentClass component class to look up
+     * @return optional containing a matching component, or empty if none is attached
+     */
     public <T extends GameComponent> Optional<T> getGameComponentOptional(Class<T> componentClass) {
         Objects.requireNonNull(componentClass, "componentClass");
         for (GameComponent component : gameComponents) {

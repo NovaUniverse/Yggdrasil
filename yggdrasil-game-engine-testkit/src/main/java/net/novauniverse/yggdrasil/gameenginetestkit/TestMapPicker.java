@@ -8,9 +8,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
-public class TestMapPicker implements MapPicker  {
+/** Test-kit map picker that uses a selected map or falls back to a random repository map. */
+public class TestMapPicker implements MapPicker {
     private GameMapData selected = null;
 
+    /** Creates a picker that falls back to a random repository map. */
+    public TestMapPicker() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public @Nullable GameMapData pickMap() {
         if(selected != null) {
@@ -31,10 +37,20 @@ public class TestMapPicker implements MapPicker  {
         return availableMaps.get((int) (Math.random() * availableMaps.size()));
     }
 
+    /**
+     * Returns the explicitly selected map, or {@code null} if none was selected.
+     *
+     * @return selected map, or {@code null}
+     */
     public GameMapData getSelected() {
         return selected;
     }
 
+    /**
+     * Sets the map returned before the picker falls back to the repository.
+     *
+     * @param selected map to select, or {@code null} to use the repository fallback
+     */
     public void setSelected(GameMapData selected) {
         this.selected = selected;
     }

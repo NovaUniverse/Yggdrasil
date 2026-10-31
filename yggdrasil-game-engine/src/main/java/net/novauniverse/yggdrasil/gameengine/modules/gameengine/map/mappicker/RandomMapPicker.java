@@ -7,13 +7,13 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.MapRepositor
 
 import java.util.Objects;
 
-/**
- * Picks a random map using simple rng.
- */
+/** Selects a map uniformly from the maps currently held by the registered GameManager repository. */
 public class RandomMapPicker implements MapPicker {
-    /**
-     * @inheritDoc
-     */
+    /** Creates a picker that selects randomly from the current repository maps. */
+    public RandomMapPicker() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public GameMapData pickMap() {
         MapRepository repo = Objects.requireNonNull(Yggdrasil.getInstance().getModuleManager().getModule(GameManager.class), "GameManager not loaded").getMapRepository();

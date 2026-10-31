@@ -20,22 +20,50 @@ public final class Task {
     private BukkitTask bukkitTask;
     private ScheduledTask millisecondTask;
 
-    /** Creates a synchronous task with an interval measured in ticks. */
+    /**
+     * Creates a synchronous task with an interval measured in ticks.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param runnable callback to repeat
+     * @param interval positive interval in ticks
+     */
     public Task(Plugin plugin, Runnable runnable, long interval) {
         this(plugin, runnable, interval, TimeMode.Ticks, ExecutionMode.Sync);
     }
 
-    /** Creates a task with the specified time mode and synchronous execution. */
+    /**
+     * Creates a task with the specified time mode and synchronous execution.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param runnable callback to repeat
+     * @param interval positive interval in the selected time mode
+     * @param timeMode unit used to measure the interval
+     */
     public Task(Plugin plugin, Runnable runnable, long interval, TimeMode timeMode) {
         this(plugin, runnable, interval, timeMode, ExecutionMode.Sync);
     }
 
-    /** Creates a task with the specified execution mode and tick interval. */
+    /**
+     * Creates a task with the specified execution mode and tick interval.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param runnable callback to repeat
+     * @param interval positive interval in ticks
+     * @param executionMode whether the callback runs synchronously or asynchronously
+     */
     public Task(Plugin plugin, Runnable runnable, long interval, ExecutionMode executionMode) {
         this(plugin, runnable, interval, TimeMode.Ticks, executionMode);
     }
 
-    /** Creates a task with the specified interval, time mode, and execution mode. */
+    /**
+     * Creates a task with the specified interval, time mode, and execution mode.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param runnable callback to repeat
+     * @param interval positive interval in the selected time mode
+     * @param timeMode unit used to measure the interval
+     * @param executionMode whether the callback runs synchronously or asynchronously
+     */
     public Task(Plugin plugin, Runnable runnable, long interval, TimeMode timeMode,
                 ExecutionMode executionMode) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
@@ -48,7 +76,11 @@ public final class Task {
         this.executionMode = Objects.requireNonNull(executionMode, "executionMode");
     }
 
-    /** Starts the task, returning false if it is already running or its owner is disabled. */
+    /**
+     * Starts the task, returning false if it is already running or its owner is disabled.
+     *
+     * @return {@code true} if the task was started
+     */
     public synchronized boolean start() {
         if (isRunning()) {
             return false;
@@ -73,7 +105,11 @@ public final class Task {
         return true;
     }
 
-    /** Stops the task, returning true only when a running task was stopped. */
+    /**
+     * Stops the task, returning true only when a running task was stopped.
+     *
+     * @return {@code true} if a running task was stopped
+     */
     public synchronized boolean stop() {
         if (!isRunning()) {
             return false;
@@ -89,7 +125,11 @@ public final class Task {
         return true;
     }
 
-    /** Returns whether the task has an active scheduled repetition. */
+    /**
+     * Returns whether the task has an active scheduled repetition.
+     *
+     * @return {@code true} if the task is currently scheduled
+     */
     public synchronized boolean isRunning() {
         if (!plugin.isEnabled()) {
             clearCancelledTask();
@@ -136,6 +176,12 @@ public final class Task {
         millisecondTask = null;
     }
 
+    /**
+     * Starts a task if one is supplied.
+     *
+     * @param task task to start, or {@code null}
+     * @return whether the task was started
+     */
     public static boolean tryStart(@Nullable Task task) {
         if (task == null) {
             return false;
@@ -143,10 +189,17 @@ public final class Task {
         return task.start();
     }
 
-    public static  boolean tryStop(@Nullable Task task) {
+    /**
+     * Stops a task if one is supplied.
+     *
+     * @param task task to stop, or {@code null}
+     * @return whether the task was running and stopped
+     */
+    public static boolean tryStop(@Nullable Task task) {
         if (task == null) {
             return false;
         }
         return task.stop();
     }
 }
+

@@ -34,12 +34,25 @@ public final class Yggdrasil extends JavaPlugin {
     private YggdrasilLogger yggdrasilLogger;
     private final Set<Permission> registeredPermissions = new HashSet<>();
 
-    /** Returns the enabled Yggdrasil plugin instance, or {@code null} when it is not enabled. */
+    /** Creates the Yggdrasil plugin instance. */
+    public Yggdrasil() {
+    }
+
+    /**
+     * Returns the enabled Yggdrasil plugin instance, or {@code null} when it is not enabled.
+     *
+     * @return enabled plugin instance, or {@code null} before enable and after disable
+     */
     public static Yggdrasil getInstance() {
         return instance;
     }
 
-    /** Returns the initialized version-specific NMS mapper. */
+    /**
+     * Returns the initialized version-specific NMS mapper.
+     *
+     * @return initialized server-version mapper
+     * @throws IllegalStateException if the mapper has not been initialized
+     */
     public NmsMapper getNmsMapper() {
         if (nmsMapper == null) {
             throw new IllegalStateException("The NMS mapper has not been initialized.");
@@ -47,7 +60,12 @@ public final class Yggdrasil extends JavaPlugin {
         return nmsMapper;
     }
 
-    /** Returns the initialized command manager. */
+    /**
+     * Returns the initialized command manager.
+     *
+     * @return initialized command manager
+     * @throws IllegalStateException if the manager has not been initialized
+     */
     public CommandManager getCommandManager() {
         if (commandManager == null) {
             throw new IllegalStateException("The command manager has not been initialized.");
@@ -55,7 +73,12 @@ public final class Yggdrasil extends JavaPlugin {
         return commandManager;
     }
 
-    /** Returns the initialized module manager. */
+    /**
+     * Returns the initialized module manager.
+     *
+     * @return initialized module manager
+     * @throws IllegalStateException if the manager has not been initialized
+     */
     public ModuleManager getModuleManager() {
         if (moduleManager == null) {
             throw new IllegalStateException("The module manager has not been initialized.");
@@ -63,7 +86,12 @@ public final class Yggdrasil extends JavaPlugin {
         return moduleManager;
     }
 
-    /** Returns the initialized logger manager. */
+    /**
+     * Returns the initialized logger manager.
+     *
+     * @return initialized logger manager
+     * @throws IllegalStateException if the manager has not been initialized
+     */
     public LoggerManager getLoggerManager() {
         if (loggerManager == null) {
             throw new IllegalStateException("The logger manager has not been initialized.");
@@ -71,7 +99,12 @@ public final class Yggdrasil extends JavaPlugin {
         return loggerManager;
     }
 
-    /** Returns the initialized logger configured for Yggdrasil itself. */
+    /**
+     * Returns the initialized logger configured for Yggdrasil itself.
+     *
+     * @return Yggdrasil's logger
+     * @throws IllegalStateException if the logger has not been initialized
+     */
     public YggdrasilLogger getYggdrasilLogger() {
         if (yggdrasilLogger == null) {
             throw new IllegalStateException("The Yggdrasil logger has not been initialized.");
@@ -79,27 +112,54 @@ public final class Yggdrasil extends JavaPlugin {
         return yggdrasilLogger;
     }
 
-    /** Creates a logger using the default logger name. */
+    /**
+     * Creates a logger using the default logger name.
+     *
+     * @return new logger instance
+     */
     public YggdrasilLogger createLogger() {
         return getLoggerManager().createLogger();
     }
 
-    /** Creates a logger with the specified system name. */
+    /**
+     * Creates a logger with the specified system name.
+     *
+     * @param name default system label
+     * @return new logger instance
+     */
     public YggdrasilLogger createLogger(String name) {
         return getLoggerManager().createLogger(name);
     }
 
-    /** Registers a permission with the default operator-only policy. */
+    /**
+     * Registers a permission with the default operator-only policy.
+     *
+     * @param permission permission node
+     * @return existing permission or the newly registered permission
+     */
     public Permission registerPermission(String permission) {
         return registerPermission(permission, PermissionDefault.OP);
     }
 
-    /** Registers a permission using the specified default policy. */
+    /**
+     * Registers a permission using the specified default policy.
+     *
+     * @param permission permission node
+     * @param defaultValue default permission policy
+     * @return existing permission or the newly registered permission
+     */
     public Permission registerPermission(String permission, PermissionDefault defaultValue) {
         return registerPermission(permission, defaultValue, "Yggdrasil permission");
     }
 
-    /** Registers and returns a permission, leaving an already-registered node unchanged. */
+    /**
+     * Registers and returns a permission, leaving an already-registered node unchanged.
+     *
+     * @param permission permission node
+     * @param defaultValue default permission policy
+     * @param description human-readable permission description
+     * @return existing permission or the newly registered permission
+     */
     public Permission registerPermission(String permission, PermissionDefault defaultValue, String description) {
         if (!getServer().isPrimaryThread()) {
             throw new IllegalStateException("Permissions must be registered on the server's main thread.");
@@ -120,12 +180,23 @@ public final class Yggdrasil extends JavaPlugin {
         return created;
     }
 
-    /** Registers an annotated command handler owned by Yggdrasil. */
+    /**
+     * Registers an annotated command handler owned by Yggdrasil.
+     *
+     * @param handler command-handler instance
+     * @return registration handle that can unregister the commands
+     */
     public CommandRegistration registerCommands(Object handler) {
         return getCommandManager().register(handler);
     }
 
-    /** Registers an annotated handler on behalf of another plugin. */
+    /**
+     * Registers an annotated handler on behalf of another plugin.
+     *
+     * @param owner plugin that owns the commands
+     * @param handler command-handler instance
+     * @return registration handle that can unregister the commands
+     */
     public CommandRegistration registerCommands(Plugin owner, Object handler) {
         return getCommandManager().register(owner, handler);
     }

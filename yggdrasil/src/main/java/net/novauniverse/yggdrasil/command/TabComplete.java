@@ -11,10 +11,18 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Repeatable(TabCompletes.class)
 public @interface TabComplete {
-    /** Command path relative to the root, or empty for the root command. */
+    /**
+     * Command path relative to the root, or empty for the root command.
+     *
+     * @return command path
+     */
     String value() default "";
 
-    /** Zero-based argument index to complete, or -1 to handle any position. */
+    /**
+     * Zero-based argument index to complete, or -1 to handle any position.
+     *
+     * @return argument index, or {@code -1} for every argument
+     */
     int argument() default -1;
 }
 

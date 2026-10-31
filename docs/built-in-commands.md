@@ -31,6 +31,7 @@ These routes use generated OP-default permissions:
 
 Each command requires an enabled game manager and a successfully loaded game.
 
+- `/game info` displays the game's class, display name, started/ended state, and participating players with UUIDs and names when available.
 - `/game start` calls `GameLobby.startCountdown()` when the GameLobby module is enabled and no countdown is running; otherwise it starts the game immediately. The lobby countdown broadcasts its start, updates the boss bar, and announces the final seconds with titles and note-block sounds before starting the game.
 - `/game forcestart` stops an active lobby countdown, if present, then starts the game immediately.
 - `/game stop` ends a running game with reason `Force ended`.
@@ -39,6 +40,7 @@ Each command requires an enabled game manager and a successfully loaded game.
 
 Permissions:
 
+- `yggdrasil.gameengine.commands.game.info`
 - `yggdrasil.gameengine.commands.game.start`
 - `yggdrasil.gameengine.commands.game.forcestart`
 - `yggdrasil.gameengine.commands.game.stop`
@@ -70,8 +72,6 @@ All `/team` routes use permission `yggdrasil.sdk.team`, which defaults to `OP`.
 The JSON is formatted with four-space indentation and written to the **server host's** system clipboard. This requires a usable system clipboard on the machine running the server; headless servers may not provide one.
 
 All `/devkit` routes use permission `yggdrasil.sdk.devkit`, which defaults to `OP`.
-
-
 
 
 

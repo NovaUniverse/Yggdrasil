@@ -39,7 +39,10 @@ public final class DevKitCommand {
     private static final Component WAITING_PLAYER_REQUIRED = Component.text(
             "Specify an online player when using this command from console.", NamedTextColor.RED);
 
-    /** Copies the sender's current location as an indented LocationData JSON object. */
+    /** Creates the development command handler. */
+    public DevKitCommand() {
+    }
+
     @Subcommand(value = "copylocation", description = "Copy your current location as JSON")
     public void copyLocation(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
@@ -78,13 +81,11 @@ public final class DevKitCommand {
         }
     }
 
-    /** Suggests available copylocation transformations. */
     @TabComplete(value = "copylocation", argument = 0)
     public List<String> completeCopyLocation(CommandSender sender, String[] args) {
         return List.of("centered", "block");
     }
 
-    /** Adds the named player, or the sender, to the test kit's waiting-player list. */
     @Subcommand(value = "game join", description = "Add a player to the game waiting list")
     public void addWaitingPlayer(CommandSender sender, String[] args) {
         if (args.length > 1) {
@@ -111,7 +112,6 @@ public final class DevKitCommand {
                 : "Added " + target.getName() + " to the waiting list.", NamedTextColor.GREEN));
     }
 
-    /** Removes the named player, or the sender, from the test kit's waiting-player list. */
     @Subcommand(value = "game leave", description = "Remove a player from the game waiting list")
     public void removeWaitingPlayer(CommandSender sender, String[] args) {
         if (args.length > 1) {

@@ -26,6 +26,10 @@ import java.util.Set;
 public class MapRepository {
     private final List<GameMapData> maps = new ArrayList<>();
 
+    /** Creates an empty repository for map definitions. */
+    public MapRepository() {
+    }
+
     /**
      * Reads non-recursive {@code *.json} map definitions from {@code dataDirectory}.
      * Each definition's relative {@code template} path is resolved against {@code mapsDirectory}.
@@ -80,7 +84,11 @@ public class MapRepository {
         this.maps.clear();
     }
 
-    /** Returns a mutable snapshot of the currently loaded map definitions. */
+    /**
+     * Returns a mutable snapshot of the currently loaded map definitions.
+     *
+     * @return copy of the loaded maps
+     */
     public List<GameMapData> getMaps() {
         return new ArrayList<>(this.maps);
     }

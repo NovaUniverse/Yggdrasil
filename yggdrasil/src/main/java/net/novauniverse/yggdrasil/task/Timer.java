@@ -35,42 +35,94 @@ public final class Timer {
     private BukkitTask tickTask;
     private ScheduledTask millisecondTask;
 
-    /** Creates a synchronous timer measured in ticks. */
+    /**
+     * Creates a synchronous timer measured in ticks.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in ticks
+     */
     public Timer(Plugin plugin, long time) {
         this(plugin, time, TimeMode.Ticks, ExecutionMode.Sync);
     }
 
-    /** Creates a synchronous timer measured in ticks with an optional completion callback. */
+    /**
+     * Creates a synchronous timer measured in ticks with an optional completion callback.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in ticks
+     * @param callback callback invoked when the timer completes, or {@code null}
+     */
     public Timer(Plugin plugin, long time, Runnable callback) {
         this(plugin, time, TimeMode.Ticks, ExecutionMode.Sync, callback);
     }
 
-    /** Creates a synchronous timer with the specified time mode. */
+    /**
+     * Creates a synchronous timer with the specified time mode.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in the selected mode
+     * @param timeMode unit used to measure the duration
+     */
     public Timer(Plugin plugin, long time, TimeMode timeMode) {
         this(plugin, time, timeMode, ExecutionMode.Sync);
     }
 
-    /** Creates a synchronous timer with the specified time mode and optional completion callback. */
+    /**
+     * Creates a synchronous timer with the specified time mode and optional completion callback.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in the selected mode
+     * @param timeMode unit used to measure the duration
+     * @param callback callback invoked when the timer completes, or {@code null}
+     */
     public Timer(Plugin plugin, long time, TimeMode timeMode, Runnable callback) {
         this(plugin, time, timeMode, ExecutionMode.Sync, callback);
     }
 
-    /** Creates a timer with the specified execution mode and tick timing. */
+    /**
+     * Creates a timer with the specified execution mode and tick timing.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in ticks
+     * @param executionMode callback execution mode
+     */
     public Timer(Plugin plugin, long time, ExecutionMode executionMode) {
         this(plugin, time, TimeMode.Ticks, executionMode);
     }
 
-    /** Creates a timer with the specified execution mode and an optional completion callback. */
+    /**
+     * Creates a timer with the specified execution mode and an optional completion callback.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in ticks
+     * @param executionMode callback execution mode
+     * @param callback callback invoked when the timer completes, or {@code null}
+     */
     public Timer(Plugin plugin, long time, ExecutionMode executionMode, Runnable callback) {
         this(plugin, time, TimeMode.Ticks, executionMode, callback);
     }
 
-    /** Creates a timer with the specified time mode and execution mode. */
+    /**
+     * Creates a timer with the specified time mode and execution mode.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in the selected mode
+     * @param timeMode unit used to measure the duration
+     * @param executionMode callback execution mode
+     */
     public Timer(Plugin plugin, long time, TimeMode timeMode, ExecutionMode executionMode) {
         this(plugin, time, timeMode, executionMode, null);
     }
 
-    /** Creates a timer with the specified modes and an optional completion callback. */
+    /**
+     * Creates a timer with the specified modes and an optional completion callback.
+     *
+     * @param plugin plugin that owns the timer tasks
+     * @param time initial duration in the selected mode
+     * @param timeMode unit used to measure the duration
+     * @param executionMode callback execution mode
+     * @param callback callback invoked when the timer completes, or {@code null}
+     */
     public Timer(Plugin plugin, long time, TimeMode timeMode, ExecutionMode executionMode, Runnable callback) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.timeMode = Objects.requireNonNull(timeMode, "timeMode");
@@ -81,7 +133,11 @@ public final class Timer {
         this.timeLeft = time;
     }
 
-    /** Returns the remaining time in the configured time mode. */
+    /**
+     * Returns the remaining time in the configured time mode.
+     *
+     * @return remaining time
+     */
     public synchronized long getTimeLeft() {
         if (!running) {
             return timeLeft;
@@ -103,7 +159,11 @@ public final class Timer {
         return timeLeft;
     }
 
-    /** Sets the initial time and resets the countdown, preserving whether it was running. */
+    /**
+     * Sets the initial time and resets the countdown, preserving whether it was running.
+     *
+     * @param time new initial duration in the configured mode
+     */
     public synchronized void setTime(long time) {
         validateTime(time);
         boolean wasRunning = isRunning();
@@ -118,23 +178,41 @@ public final class Timer {
         }
     }
 
-    /** Returns the timer's initial time in the configured time mode. */
+    /**
+     * Returns the timer's initial time in the configured time mode.
+     *
+     * @return initial duration
+     */
     public synchronized long getTime() {
         return initialTime;
     }
 
-    /** Replaces the completion callback; pass {@code null} to remove it. */
+    /**
+     * Replaces the completion callback; pass {@code null} to remove it.
+     *
+     * @param callback completion callback, or {@code null} to remove it
+     */
     public synchronized void setCallback(Runnable callback) {
         this.callback = callback;
     }
 
-    /** Registers a callback once when the remaining time crosses the specified value. */
+    /**
+     * Registers a callback once when the remaining time crosses the specified value.
+     *
+     * @param time remaining-time threshold in the configured mode
+     * @param hook callback to invoke at the threshold
+     */
     public synchronized void addHook(long time, Runnable hook) {
         validateTime(time);
         addHook(new Hook(time, time, 0, false, Objects.requireNonNull(hook, "hook")));
     }
 
-    /** Registers a callback to run repeatedly at each interval of elapsed timer time. */
+    /**
+     * Registers a callback to run repeatedly at each interval of elapsed timer time.
+     *
+     * @param interval positive interval in the configured mode
+     * @param hook callback to invoke at each interval
+     */
     public synchronized void addRepeatingHook(long interval, Runnable hook) {
         if (interval <= 0) {
             throw new IllegalArgumentException("Timer hook interval must be greater than zero.");
@@ -160,7 +238,11 @@ public final class Timer {
         }
     }
 
-    /** Returns whether the countdown is currently active. */
+    /**
+     * Returns whether the countdown is currently active.
+     *
+     * @return {@code true} if the countdown is running
+     */
     public synchronized boolean isRunning() {
         if (!running) {
             return false;
@@ -175,7 +257,11 @@ public final class Timer {
         return running;
     }
 
-    /** Starts the countdown, returning false if already running or the owner is disabled. */
+    /**
+     * Starts the countdown, returning false if already running or the owner is disabled.
+     *
+     * @return {@code true} if the timer was started
+     */
     public synchronized boolean start() {
         if (isRunning() || !plugin.isEnabled() || timeLeft <= 0) {
             return false;
@@ -197,7 +283,11 @@ public final class Timer {
         return true;
     }
 
-    /** Stops the countdown, returning true only when it was running. */
+    /**
+     * Stops the countdown, returning true only when it was running.
+     *
+     * @return {@code true} if the timer was running and stopped
+     */
     public synchronized boolean stop() {
         if (!isRunning()) {
             return false;
@@ -434,6 +524,12 @@ public final class Timer {
         }
     }
 
+    /**
+     * Starts a timer if one is supplied.
+     *
+     * @param timer timer to start, or {@code null}
+     * @return whether the timer was started
+     */
     public static boolean tryStart(Timer timer) {
         if (timer == null) {
             return false;
@@ -441,6 +537,12 @@ public final class Timer {
         return timer.start();
     }
 
+    /**
+     * Stops a timer if one is supplied.
+     *
+     * @param timer timer to stop, or {@code null}
+     * @return whether the timer was running and stopped
+     */
     public static boolean tryStop(Timer timer) {
         if (timer == null) {
             return false;

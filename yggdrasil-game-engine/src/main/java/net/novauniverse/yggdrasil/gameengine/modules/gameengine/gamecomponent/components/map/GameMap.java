@@ -30,7 +30,11 @@ public class GameMap extends GameComponent {
     private ManagedWorld managedWorld = null;
     private final List<LoadedMapModule> modules = new ArrayList<>();
 
-    /** Creates the map component for the specified game. */
+    /**
+     * Creates the map component for the specified game.
+     *
+     * @param game game that owns the component
+     */
     public GameMap(Game game) {
         super(game);
         this.addModuleRequirement(MultiverseManager.class);
@@ -95,7 +99,13 @@ public class GameMap extends GameComponent {
         modules.forEach(loaded -> loaded.module().onPlayerRemoved(uuid));
     }
 
-    /** Returns the first module assignable to the requested type, or {@code null} if absent. */
+    /**
+     * Returns the first module assignable to the requested type, or {@code null} if absent.
+     *
+     * @param <T> requested map-module type
+     * @param moduleType class used to find the module
+     * @return matching module, or {@code null} if the map has none
+     */
     public <T extends MapModule> @Nullable T getMapModule(Class<T> moduleType) {
         Objects.requireNonNull(moduleType, "moduleType");
         for (LoadedMapModule loaded : modules) {
@@ -107,18 +117,32 @@ public class GameMap extends GameComponent {
         return null;
     }
 
-    /** Get a map module as an Optional, which is empty if the module is not present. */
+    /**
+     * Returns a map module as an optional value.
+     *
+     * @param <T> requested map-module type
+     * @param moduleType class used to find the module
+     * @return matching module, or an empty optional if the map has none
+     */
     public <T extends MapModule> java.util.Optional<T> getMapModuleOptional(Class<T> moduleType) {
         return java.util.Optional.ofNullable(getMapModule(moduleType));
     }
 
 
-    /** Returns an immutable snapshot of the map modules instantiated for the selected map. */
+    /**
+     * Returns an immutable snapshot of the map modules instantiated for the selected map.
+     *
+     * @return configured map modules
+     */
     public List<MapModule> getModules() {
         return modules.stream().map(LoadedMapModule::module).toList();
     }
 
-    /** Cleans up and removes only the map-module instances registered by the disabled plugin. */
+    /**
+     * Cleans up and removes only the map-module instances registered by the disabled plugin.
+     *
+     * @param owner plugin whose map-module instances should be removed
+     */
     public void unregisterModulesOwnedBy(Plugin owner) {
         Objects.requireNonNull(owner, "owner");
         for (LoadedMapModule loaded : List.copyOf(modules)) {
@@ -138,17 +162,29 @@ public class GameMap extends GameComponent {
         }
     }
 
-    /** Returns the managed-world handle after a map has been loaded, or {@code null} before then. */
+    /**
+     * Returns the managed-world handle after a map has been loaded, or {@code null} before then.
+     *
+     * @return managed world, or {@code null} before loading
+     */
     public @Nullable ManagedWorld getManagedWorld() {
         return managedWorld;
     }
 
-    /** Returns the selected map's data, or {@code null} before a map has been selected. */
+    /**
+     * Returns the selected map's data, or {@code null} before a map has been selected.
+     *
+     * @return selected map data, or {@code null}
+     */
     public @Nullable GameMapData getMapData() {
         return mapData;
     }
 
-    /** Returns the selected map's loaded Bukkit world, or {@code null} if it is not available. */
+    /**
+     * Returns the selected map's loaded Bukkit world, or {@code null} if it is not available.
+     *
+     * @return loaded world, or {@code null}
+     */
     public @Nullable World getWorld() {
         return managedWorld != null ? managedWorld.getWorld().orElse(null) : null;
     }

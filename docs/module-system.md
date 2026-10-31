@@ -129,3 +129,5 @@ Disabling leaves the module registered so it can be enabled again. Unregistering
 
 See the [built-in modules documentation](modules/README.md) for the available modules and their APIs.
 
+The GameEngine also has a separate `MapModule` abstraction for behavior configured on individual game maps. These are not `YggdrasilModule` instances: they are constructed by `GameMap` from map-definition JSON and receive game/map lifecycle callbacks. See [Games and game components](game-engine/games-and-components.md) and the [map-module guide](game-engine/map-modules/README.md).
+

@@ -12,6 +12,13 @@ import net.novauniverse.yggdrasil.utils.LocationData;
 public class SpectatorLocationMapModule extends MapModule {
     private final LocationData location;
 
+    /**
+     * Creates the module from its map configuration.
+     *
+     * @param game game that owns the module
+     * @param configuration module configuration containing a {@code location} object
+     * @throws IllegalArgumentException if the location object is missing or malformed
+     */
     public SpectatorLocationMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
 
@@ -22,6 +29,11 @@ public class SpectatorLocationMapModule extends MapModule {
         this.location = LocationData.fromJsonObject(configuration.getAsJsonObject("location"));
     }
 
+    /**
+     * Returns the configured spectator location, without a world.
+     *
+     * @return configured spectator location
+     */
     public LocationData getLocation() {
         return location;
     }

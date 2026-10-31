@@ -12,14 +12,12 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import net.novauniverse.yggdrasil.Yggdrasil;
-import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.GameManager;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.map.GameLobbyMap;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.map.GameLobbyMapPicker;
 import net.novauniverse.yggdrasil.module.YggdrasilModule;
 import net.novauniverse.yggdrasil.module.modules.multiverse.ManagedWorld;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
-import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.task.Task;
 import net.novauniverse.yggdrasil.task.TimeMode;
 import net.novauniverse.yggdrasil.task.Timer;
@@ -55,6 +53,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
+/** Manages the pre-game lobby world, map selection, player setup, and start countdown. */
 public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMapPicker {
     private static final Sound COUNTDOWN_PLING = Sound.sound(
             Key.key("block.note_block.pling"), Sound.Source.BLOCK, 1.0F, 1.0F);
@@ -68,6 +67,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
     private Task lobbyTasks;
     private Timer countdown;
 
+    /** Creates the lobby module with itself as the default map picker. */
     public GameLobby() {
         super("game_lobby");
         this.mapPicker = this;
@@ -146,6 +146,11 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         return TextColor.color(red, green, 0);
     }
 
+    /**
+     * Returns whether lobby join and damage handlers should currently apply.
+     *
+     * @return {@code true} while a lobby map is active and the game has not started
+     */
     public boolean isEnableEvents() {
         if(gameManager.getGame() != null) {
             if(gameManager.getGame().hasStarted()) {
@@ -155,6 +160,11 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         return this.activeMap != null && this.world != null;
     }
 
+    /**
+     * Prepares a joining player for the active lobby map.
+     *
+     * @param event player-join event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
         if(!isEnableEvents()) {
@@ -173,6 +183,11 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         }
     }
 
+    /**
+     * Cancels damage to players while the lobby is active.
+     *
+     * @param event entity-damage event
+     */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPlayerDamage(EntityDamageEvent event) {
         if(!isEnableEvents()) {
@@ -184,11 +199,21 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         }
     }
 
+    /**
+     * Removes a departing player from the countdown boss bar.
+     *
+     * @param event player-quit event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerQuit(PlayerQuitEvent event) {
         this.countdownBar.removeViewer(event.getPlayer());
     }
 
+    /**
+     * Prevents rain from starting in the managed lobby world.
+     *
+     * @param event weather-change event
+     */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onWeatherChange(WeatherChangeEvent event) {
         if(this.world != null) {
@@ -201,6 +226,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
     }
 
     @Override
+    /** Loads the selected lobby template and starts lobby maintenance tasks. */
     public void onEnable() {
         this.gameManager = Yggdrasil.getInstance().getModuleManager().getModule(GameManager.class);
         if (this.gameManager == null) {
@@ -250,6 +276,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
     }
 
     @Override
+    /** Stops lobby tasks and countdowns, restores viewers, and unloads the lobby world. */
     public void onDisable() {
         if (this.world != null) {
             this.world.unload();
@@ -267,21 +294,35 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         this.activeMap = null;
     }
 
-    /** Returns a mutable snapshot of the configured lobby maps. */
+    /**
+     * Returns a mutable snapshot of the configured lobby maps.
+     *
+     * @return copy of the lobby-map list
+     */
     public List<GameLobbyMap> getMaps() {
         return new ArrayList<>(this.maps);
     }
 
-    /** Returns the selected map while the lobby is enabled. */
+    /**
+     * Returns the selected map while the lobby is enabled.
+     *
+     * @return active map, or {@code null} if none is selected
+     */
     public @Nullable GameLobbyMap getActiveMap() {
         return this.activeMap;
     }
 
+    /** Removes all configured lobby maps. */
     public void clearMaps() {
         this.maps.clear();
     }
 
     @Override
+    /**
+     * Selects a random configured map, or {@code null} if no maps are available.
+     *
+     * @return selected map, or {@code null}
+     */
     public @Nullable GameLobbyMap pickMap() {
         if(maps.isEmpty()) {
             return null;
@@ -289,6 +330,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         return maps.get((int) (Math.random() * maps.size()));
     }
 
+    /** Starts the lobby's game-start countdown if it is not already running. */
     public void startCountdown() {
         if (this.countdown != null && !this.countdown.isRunning()) {
             if (!this.countdown.start()) {
@@ -303,15 +345,21 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         }
     }
 
+    /** Stops the lobby countdown and removes its boss bar from all viewers. */
     public void stopCountdown() {
         if (this.countdown != null) {
             this.countdown.stop();
-            this.countdown.reset();
         }
 
         this.clearBossBar();
+        // Placeholder for now
     }
 
+    /**
+     * Returns whether the lobby game-start countdown is active.
+     *
+     * @return {@code true} if the countdown is running
+     */
     public boolean isCountdownRunning() {
         return this.countdown != null && this.countdown.isRunning();
     }
@@ -328,10 +376,6 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
                 .toAbsolutePath().normalize();
         Path templateRoot = Objects.requireNonNull(templateDirectory, "templateDirectory").toPath()
                 .toAbsolutePath().normalize();
-        YggdrasilLogger logger = gameEngineLogger();
-        if (logger != null) {
-            logger.debug("Loading lobby map definitions from " + dataPath + ".");
-        }
         Files.createDirectories(dataPath);
 
         List<Path> definitionFiles;
@@ -355,24 +399,27 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
 
         this.maps.clear();
         this.maps.addAll(parsedMaps);
-        if (logger != null) {
-            logger.debug("Loaded " + parsedMaps.size() + " lobby map definition(s).");
-        }
     }
 
+    /**
+     * Sets the strategy used to select the lobby map.
+     *
+     * @param mapPicker map selection strategy
+     */
     public void setMapPicker(GameLobbyMapPicker mapPicker) {
         this.mapPicker = mapPicker;
     }
 
+    /**
+     * Returns the current lobby-map selection strategy.
+     *
+     * @return current picker
+     */
     public GameLobbyMapPicker getMapPicker() {
         return mapPicker;
     }
 
     private static GameLobbyMap readLobbyMap(Path definitionFile, Path templateRoot) throws IOException {
-        YggdrasilLogger logger = gameEngineLogger();
-        if (logger != null) {
-            logger.debug("Reading lobby map definition " + definitionFile + ".");
-        }
         JsonObject json;
         try (Reader reader = Files.newBufferedReader(definitionFile)) {
             JsonElement root = JsonParser.parseReader(reader);
@@ -383,9 +430,6 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         } catch (com.google.gson.JsonParseException exception) {
             throw new IOException("Invalid JSON in lobby map definition " + definitionFile + ".", exception);
         }
-        if (logger != null) {
-            logger.trace("Lobby map definition JSON from " + definitionFile + ": " + json);
-        }
 
         String name = requiredString(json, "name", definitionFile);
         JsonObject spawnJson = requiredObject(json, "spawn_location", definitionFile);
@@ -395,20 +439,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         Double tpBackY = optionalNumber(json, "tp_back_y", definitionFile);
         Integer lockTime = optionalInteger(json, "lock_time", definitionFile);
         Integer countdown = optionalInteger(json, "countdown", definitionFile);
-        GameLobbyMap map = new GameLobbyMap(
-                name, templateFile, spawnLocation, worldBorder, tpBackY, lockTime, countdown, json);
-        if (logger != null) {
-            logger.trace("Parsed lobby map '" + name + "' with template " + templateFile
-                    + (worldBorder == null ? " and no world border." : " and a world border.")
-                    + (lockTime == null ? "" : " Locked time: " + lockTime + ".")
-                    + (countdown == null ? "" : " Countdown: " + countdown + "."));
-        }
-        return map;
-    }
-
-    private static YggdrasilLogger gameEngineLogger() {
-        YggdrasilGameEngine gameEngine = YggdrasilGameEngine.getInstance();
-        return gameEngine == null ? null : gameEngine.getYggdrasilLogger();
+        return new GameLobbyMap(name, templateFile, spawnLocation, worldBorder, tpBackY, lockTime, countdown, json);
     }
 
     private static String requiredString(JsonObject json, String key, Path definitionFile) throws IOException {

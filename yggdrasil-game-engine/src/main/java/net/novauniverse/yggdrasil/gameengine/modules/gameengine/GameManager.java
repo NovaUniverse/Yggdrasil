@@ -39,7 +39,11 @@ public class GameManager extends YggdrasilModule implements Listener {
         this.mapPicker = new RandomMapPicker();
     }
 
-    /** Returns the currently loaded game, or {@code null} if none has been loaded. */
+    /**
+     * Returns the currently loaded game, or {@code null} if none has been loaded.
+     *
+     * @return current game, or {@code null}
+     */
     public Game getGame() {
         return game;
     }
@@ -53,31 +57,57 @@ public class GameManager extends YggdrasilModule implements Listener {
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spawn_cages", SpawnCagesMapModule.class);
     }
 
-    /** Assigns the game managed by this module. */
+    /**
+     * Assigns and loads the game managed by this module.
+     *
+     * @param game game to load
+     */
     public void loadGame(Game game) {
         this.game = game;
         this.game.load();
     }
 
+    /**
+     * Returns the optional player populator used when a game starts.
+     *
+     * @return current populator, or {@code null} if automatic population is not configured
+     */
     public GamePopulator getPopulator() {
         return populator;
     }
 
+    /**
+     * Sets the optional player populator used when a game starts.
+     *
+     * @param populator populator to use, or {@code null} to disable automatic population
+     */
     public void setPopulator(GamePopulator populator) {
         this.populator = populator;
     }
 
-    /** Returns the repository containing the available map definitions. */
+    /**
+     * Returns the repository containing the available map definitions.
+     *
+     * @return current map repository
+     */
     public MapRepository getMapRepository() {
         return mapRepository;
     }
 
-    /** Sets the strategy used to choose a map for a game. */
+    /**
+     * Sets the strategy used to choose a map for a game.
+     *
+     * @param mapPicker map selection strategy
+     */
     public void setMapPicker(MapPicker mapPicker) {
         this.mapPicker = mapPicker;
     }
 
-    /** Returns the current map-selection strategy. */
+    /**
+     * Returns the current map-selection strategy.
+     *
+     * @return current map picker
+     */
     public MapPicker getMapPicker() {
         return mapPicker;
     }
@@ -119,17 +149,32 @@ public class GameManager extends YggdrasilModule implements Listener {
         }
     }
 
-    /** Returns the module class registered for a map configuration key. */
+    /**
+     * Returns the module class registered for a map configuration key.
+     *
+     * @param name registered key, with or without a namespace
+     * @return registered module implementation class
+     */
     public Class<? extends MapModule> getRegisteredMapModule(String name) {
         String key = normalizeMapModuleName(name);
         return requireRegisteredMapModule(key).type();
     }
 
-    /** Returns the plugin that registered the map-module name. */
+    /**
+     * Returns the plugin that registered the map-module name.
+     *
+     * @param name registered key, with or without a namespace
+     * @return owning plugin
+     */
     public Plugin getRegisteredMapModuleOwner(String name) {
         return requireRegisteredMapModule(normalizeMapModuleName(name)).owner();
     }
 
+    /**
+     * Starts the loaded game if it is ready and has not already started.
+     *
+     * @return {@code true} if the game started successfully
+     */
     public boolean startGame() {
         if (this.game == null || !this.game.isLoaded()) {
             return false;
@@ -143,7 +188,11 @@ public class GameManager extends YggdrasilModule implements Listener {
         return this.game.hasStarted();
     }
 
-    /** Removes map-module registrations and active instances owned by a plugin as it disables. */
+    /**
+     * Removes map-module registrations and active instances owned by a plugin as it disables.
+     *
+     * @param event plugin-disable event
+     */
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
         Plugin disabledPlugin = event.getPlugin();

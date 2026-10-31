@@ -14,12 +14,20 @@ import java.util.UUID;
  * Game component that eliminates players from the game when they die.
  */
 public class EliminatePlayerOnDeath extends GameComponent implements Listener {
-    /** Creates the death-elimination component for the specified game. */
+    /**
+     * Creates the death-elimination component for the specified game.
+     *
+     * @param game game monitored by this component
+     */
     public EliminatePlayerOnDeath(Game game) {
         super(game);
     }
 
-    /** Removes a game participant when they die and records their killer, if present. */
+    /**
+     * Removes a game participant when they die and records their killer, if present.
+     *
+     * @param event player-death event
+     */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();

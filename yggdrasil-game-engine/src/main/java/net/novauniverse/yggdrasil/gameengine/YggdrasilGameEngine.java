@@ -14,7 +14,15 @@ public final class YggdrasilGameEngine extends JavaPlugin {
     private YggdrasilLogger yggdrasilLogger;
     private CommandRegistration gameCommandRegistration;
 
-    /** Returns the currently enabled game-engine plugin instance, if available. */
+    /** Creates the GameEngine plugin entry point. */
+    public YggdrasilGameEngine() {
+    }
+
+    /**
+     * Returns the currently enabled game-engine plugin instance, if available.
+     *
+     * @return plugin instance, or {@code null} if it is not enabled
+     */
     public static YggdrasilGameEngine getInstance() {
         return instance;
     }
@@ -41,7 +49,11 @@ public final class YggdrasilGameEngine extends JavaPlugin {
         }
     }
 
-    /** Returns the logger configured for the game-engine plugin. */
+    /**
+     * Returns the logger configured for the game-engine plugin.
+     *
+     * @return game-engine logger
+     */
     public YggdrasilLogger getYggdrasilLogger() {
         return yggdrasilLogger;
     }

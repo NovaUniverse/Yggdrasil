@@ -44,8 +44,13 @@ public final class TeamColorMapper {
         return COLORS.get(teamIndex % COLORS.size());
     }
 
-    /** A paired Bukkit dye color and Adventure text color. */
+    /** A paired Bukkit dye color and Adventure text color.
+     *
+     * @param dyeColor Bukkit dye color associated with the team
+     * @param textColor Adventure text color associated with the team
+     */
     public record TeamColor(DyeColor dyeColor, TextColor textColor) {
+        /** Validates that both colors are present. */
         public TeamColor {
             Objects.requireNonNull(dyeColor, "dyeColor cannot be null");
             Objects.requireNonNull(textColor, "textColor cannot be null");

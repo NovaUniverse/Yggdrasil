@@ -32,18 +32,33 @@ public final class CommandManager implements Listener, AutoCloseable {
     private final Map<Plugin, List<RegisteredCommands>> registrations = new HashMap<>();
     private boolean closed;
 
-    /** Creates the manager and listens for owner-plugin shutdowns. */
+    /**
+     * Creates the manager and listens for owner-plugin shutdowns.
+     *
+     * @param plugin Yggdrasil plugin instance that owns the manager
+     */
     public CommandManager(Yggdrasil plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    /** Registers a handler owned by Yggdrasil itself. */
+    /**
+     * Registers a handler owned by Yggdrasil itself.
+     *
+     * @param handler command-handler instance
+     * @return handle that can unregister this registration
+     */
     public CommandRegistration register(Object handler) {
         return register(plugin, handler);
     }
 
-    /** Registers a handler on behalf of a plugin; it is unregistered when that plugin disables. */
+    /**
+     * Registers a handler on behalf of a plugin; it is unregistered when that plugin disables.
+     *
+     * @param owner plugin that owns the handler and commands
+     * @param handler command-handler instance
+     * @return handle that can unregister this registration
+     */
     public synchronized CommandRegistration register(Plugin owner, Object handler) {
         ensureOpen();
         ensureMainThread();
@@ -75,7 +90,11 @@ public final class CommandManager implements Listener, AutoCloseable {
         return new CommandRegistration(this, registered);
     }
 
-    /** Unregisters all commands owned by the plugin that is shutting down. */
+    /**
+     * Unregisters all commands owned by the plugin that is shutting down.
+     *
+     * @param event plugin-disable event
+     */
     @EventHandler
     public synchronized void onPluginDisable(PluginDisableEvent event) {
         List<RegisteredCommands> ownerRegistrations = registrations.remove(event.getPlugin());

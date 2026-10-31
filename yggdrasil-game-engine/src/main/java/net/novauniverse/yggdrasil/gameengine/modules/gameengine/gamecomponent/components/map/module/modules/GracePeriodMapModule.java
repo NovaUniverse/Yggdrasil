@@ -21,12 +21,23 @@ import org.bukkit.entity.Projectile;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GracePeriodMapModule extends MapModule  implements Listener {
+/**
+ * Temporarily prevents in-game players from damaging one another while a game starts.
+ * The grace timer begins after the spawn-cage countdown when that map module is configured.
+ */
+public class GracePeriodMapModule extends MapModule implements Listener {
     private final int gracePeriodSeconds;
     private final List<Integer> warnings = new ArrayList<>();
     private boolean gracePeriodActive = true;
     private Timer timer = null;
 
+    /**
+     * Creates the module from its map configuration.
+     *
+     * @param game game that owns the module
+     * @param configuration module configuration containing {@code grace_period_seconds} and optional {@code warnings}
+     * @throws IllegalArgumentException if the duration or a warning is invalid
+     */
     public GracePeriodMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
 
@@ -71,6 +82,7 @@ public class GracePeriodMapModule extends MapModule  implements Listener {
         });
     }
 
+    /** Starts the grace period, optionally after the spawn-cage countdown. */
     @Override
     public void onStart() {
         gracePeriodActive = true;
@@ -93,24 +105,45 @@ public class GracePeriodMapModule extends MapModule  implements Listener {
 
     }
 
+    /** Stops the grace timer and disables grace-period protection. */
     @Override
     public void onEnd(String reason) {
         gracePeriodActive = false;
         Timer.tryStop(timer);
     }
 
+    /**
+     * Returns whether the grace period is currently active.
+     *
+     * @return {@code true} while PvP protection is active
+     */
     public boolean isGracePeriodActive() {
         return gracePeriodActive;
     }
 
+    /**
+     * Returns the configured grace-period duration in seconds.
+     *
+     * @return configured duration
+     */
     public int getGracePeriodSeconds() {
         return gracePeriodSeconds;
     }
 
+    /**
+     * Returns the configured warning times in seconds before the grace period ends.
+     *
+     * @return mutable warning-time list
+     */
     public List<Integer> getWarnings() {
         return warnings;
     }
 
+    /**
+     * Returns the timer's remaining duration in milliseconds.
+     *
+     * @return remaining time
+     */
     public long getTimeLeftMilliseconds() {
         if(timer == null) {
             return 0L;
@@ -118,6 +151,11 @@ public class GracePeriodMapModule extends MapModule  implements Listener {
         return timer.getTimeLeft();
     }
 
+    /**
+     * Cancels damage from one in-game player to another while the grace period is active.
+     *
+     * @param event entity damage-by-entity event
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
         if (!gracePeriodActive

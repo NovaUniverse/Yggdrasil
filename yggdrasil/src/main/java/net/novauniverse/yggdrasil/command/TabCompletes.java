@@ -9,7 +9,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface TabCompletes {
-    /** The tab-completion declarations attached to the method. */
+    /**
+     * The tab-completion declarations attached to the method.
+     *
+     * @return tab-completion declarations
+     */
     TabComplete[] value();
 }
 

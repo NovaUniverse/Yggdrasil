@@ -34,7 +34,6 @@ public final class TeamCommand {
     public TeamCommand() {
     }
 
-    /** Adds a player to a numbered team, optionally targeting another online player. */
     @Subcommand("join")
     public void join(CommandSender sender, String[] args) {
         TeamManager manager = getEnabledTeamManager(sender);
@@ -75,7 +74,6 @@ public final class TeamCommand {
         }
     }
 
-    /** Removes a player from their current team, optionally targeting another online player. */
     @Subcommand("leave")
     public void leave(CommandSender sender, String[] args) {
         TeamManager manager = getEnabledTeamManager(sender);
@@ -108,7 +106,6 @@ public final class TeamCommand {
         }
     }
 
-    /** Lists teams and their members. */
     @Subcommand("list")
     public void list(CommandSender sender, String[] args) {
         TeamManager manager = getEnabledTeamManager(sender);
@@ -146,7 +143,6 @@ public final class TeamCommand {
         }
     }
 
-    /** Suggests team numbers for join commands. */
     @TabComplete(value = "join", argument = 0)
     public List<String> completeTeamNumber(CommandSender sender, String[] args) {
         TeamManager manager = enabledTeamManager();
@@ -158,7 +154,6 @@ public final class TeamCommand {
                 .toList();
     }
 
-    /** Suggests online player names for join and leave commands. */
     @TabComplete(value = "join", argument = 1)
     @TabComplete(value = "leave", argument = 0)
     public List<String> completePlayerName(CommandSender sender, String[] args) {
@@ -196,5 +191,4 @@ public final class TeamCommand {
         return target;
     }
 }
-
 

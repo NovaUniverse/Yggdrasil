@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * Game components are modular behaviors that can be added to games.
- * They are registered by calling AbstractGame#addGameComponent(Class) in the constructor of the game and are automatically loaded, started, and ended when the game is loaded, started, and ended.
+ * They are registered by calling {@link Game#addGameComponent(Class)} in the game constructor and are automatically loaded, started, and ended with the game.
  * A component can also implement {@link org.bukkit.event.Listener} and will then also have their listeners automatically registered when game starts and unregister when game ends.
  */
 public abstract class GameComponent {
@@ -55,12 +55,13 @@ public abstract class GameComponent {
     public void preStart() {}
 
     /**
-     * Called when game is started. This is called after the onStart() method of the game itself, so components can be used to set up the game after it is started.
+     * Called while the game is starting, after {@link #preStart()} and before the owning game's {@link Game#onStart()} hook.
      */
     public void onStart() {}
 
     /**
-     * Called when game is ended. This is called after the onEnd() method of the game itself, so components can be used to clean up the game after it is ended.
+     * Called while the game is ending, after this component's listeners are unregistered and before the owning game's {@link Game#onEnd(String)} hook.
+     * @param reason explanation for ending the game
      */
     public void onEnd(String reason) {}
 
@@ -76,12 +77,20 @@ public abstract class GameComponent {
      */
     public void onPlayerRemoved(UUID uuid) {}
 
-    /** Declares a Yggdrasil module that must be enabled when this component loads. */
+    /**
+     * Declares a Yggdrasil module that must be enabled when this component loads.
+     *
+     * @param moduleClass module type required by this component
+     */
     protected void addModuleRequirement(Class<? extends YggdrasilModule> moduleClass) {
         requiredModules.add(moduleClass);
     }
 
-    /** Returns an immutable snapshot of the modules required by this component. */
+    /**
+     * Returns an immutable snapshot of the modules required by this component.
+     *
+     * @return required module types
+     */
     public List<Class<? extends YggdrasilModule>> getRequiredModules() {
         return List.copyOf(requiredModules);
     }

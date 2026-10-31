@@ -29,16 +29,25 @@ public class LastManStanding extends GameComponent {
         this.checkTask = new Task(this.getPlugin(), this::runCheck, 20L);
     }
 
+    /**
+     * Rechecks whether a winner remains after a player leaves the game.
+     * @param uuid UUID of the removed player
+     */
     @Override
     public void onPlayerRemoved(UUID uuid) {
         this.runCheck();
     }
 
+    /** Starts periodic checks for a remaining player or team. */
     @Override
     public void onStart() {
         checkTask.start();
     }
 
+    /**
+     * Stops periodic winner checks when the game ends.
+     * @param reason explanation for ending the game
+     */
     @Override
     public void onEnd(String reason) {
         checkTask.stop();

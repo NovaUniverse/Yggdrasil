@@ -10,5 +10,6 @@ Yggdrasil's built-in modules are independently enabled components managed by the
 
 Only implemented built-in modules are listed here. Add a page and update this table when another built-in module is introduced.
 
+## GameEngine map modules
 
-
+GameEngine map modules are a separate system from the Yggdrasil modules listed above. They are configured per game map and loaded by the `GameMap` game component. See the [GameEngine documentation](../game-engine/README.md) and its [built-in map-module guide](../game-engine/map-modules/README.md) for all built-in map modules and complete demo configurations.

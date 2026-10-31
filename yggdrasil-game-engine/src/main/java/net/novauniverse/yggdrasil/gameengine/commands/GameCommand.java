@@ -29,7 +29,10 @@ import java.util.UUID;
 public final class GameCommand {
 	private static final Component INVALID_ARGUMENTS = Component.text("This command takes no arguments.", NamedTextColor.RED);
 
-	/** Displays details about the loaded game and its participants. */
+	/** Creates the built-in game command handler. */
+	public GameCommand() {
+	}
+
 	@Subcommand(
 			value = "info",
 			permission = "yggdrasil.gameengine.commands.game.info",
@@ -72,7 +75,6 @@ public final class GameCommand {
 		}
 	}
 
-	/** Starts the active game, using the lobby countdown when the lobby module is enabled. */
 	@Subcommand(
 			value = "start",
 			permission = "yggdrasil.gameengine.commands.game.start",
@@ -116,7 +118,6 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Game started.", NamedTextColor.GREEN));
 	}
 
-	/** Starts the active game immediately, cancelling a lobby countdown first when applicable. */
 	@Subcommand(
 			value = "forcestart",
 			permission = "yggdrasil.gameengine.commands.game.forcestart",
@@ -154,7 +155,6 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Game started immediately.", NamedTextColor.GREEN));
 	}
 
-	/** Ends the active game with the administrative reason "Force ended". */
 	@Subcommand(
 			value = "stop",
 			permission = "yggdrasil.gameengine.commands.game.stop",
@@ -184,7 +184,6 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Game stopped.", NamedTextColor.GREEN));
 	}
 
-	/** Eliminates a game participant by exact online name, cached player name, or UUID. */
 	@Subcommand(
 			value = "eliminate",
 			permission = "yggdrasil.gameengine.commands.game.eliminate",
@@ -216,7 +215,6 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Removed " + playerLabel(target) + " from the game.", NamedTextColor.GREEN));
 	}
 
-	/** Prepares and teleports an online player back into the running game. */
 	@Subcommand(
 			value = "respawnplayer",
 			permission = "yggdrasil.gameengine.commands.game.respawnplayer",
@@ -346,7 +344,6 @@ public final class GameCommand {
 				.append(Component.text(value, NamedTextColor.AQUA));
 	}
 }
-
 
 
 

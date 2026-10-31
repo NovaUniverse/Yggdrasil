@@ -8,6 +8,10 @@ import org.bukkit.plugin.Plugin;
  * Async manager handles jumping in and out of async execution
  */
 public class AsyncManager {
+    /** Creates an async manager utility instance. */
+    public AsyncManager() {
+    }
+
     /**
      * Runs a task asynchronously. If called off the server thread, the task runs immediately on the current thread;
      * otherwise it is scheduled on the Bukkit async scheduler.
@@ -38,7 +42,7 @@ public class AsyncManager {
 
     /**
      * Check if the current thread is async or not
-     * @return true if the current thread is async, false if it is sync
+      * @return {@code true} if the current thread is asynchronous; otherwise {@code false}
      */
     public static boolean isAsync() {
         return !Bukkit.isPrimaryThread();

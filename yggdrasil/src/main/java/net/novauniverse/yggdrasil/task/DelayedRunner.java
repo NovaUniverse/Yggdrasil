@@ -13,42 +13,94 @@ public final class DelayedRunner {
     private DelayedRunner() {
     }
 
-    /** Runs a callback synchronously after a delay measured in ticks, owned by Yggdrasil. */
+    /**
+     * Runs a callback synchronously after a delay measured in ticks, owned by Yggdrasil.
+     *
+     * @param callback callback to run
+     * @param delay delay in ticks
+     */
     public static void run(Runnable callback, long delay) {
         run(getYggdrasilPlugin(), callback, delay);
     }
 
-    /** Runs a callback synchronously after a delay measured in ticks. */
+    /**
+     * Runs a callback synchronously after a delay measured in ticks.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param callback callback to run
+     * @param delay delay in ticks
+     */
     public static void run(Plugin plugin, Runnable callback, long delay) {
         run(plugin, callback, delay, TimeMode.Ticks, ExecutionMode.Sync);
     }
 
-    /** Runs a callback synchronously after the specified type of delay, owned by Yggdrasil. */
+    /**
+     * Runs a callback synchronously after the specified type of delay, owned by Yggdrasil.
+     *
+     * @param callback callback to run
+     * @param delay delay in the selected time unit
+     * @param type unit used to measure the delay
+     */
     public static void run(Runnable callback, long delay, TimeMode type) {
         run(getYggdrasilPlugin(), callback, delay, type);
     }
 
-    /** Runs a callback synchronously after the specified type of delay. */
+    /**
+     * Runs a callback synchronously after the specified type of delay.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param callback callback to run
+     * @param delay delay in the selected time unit
+     * @param type unit used to measure the delay
+     */
     public static void run(Plugin plugin, Runnable callback, long delay, TimeMode type) {
         run(plugin, callback, delay, type, ExecutionMode.Sync);
     }
 
-    /** Runs a callback using the specified execution mode after a tick delay, owned by Yggdrasil. */
+    /**
+     * Runs a callback using the specified execution mode after a tick delay, owned by Yggdrasil.
+     *
+     * @param callback callback to run
+     * @param delay delay in ticks
+     * @param mode execution mode for the callback
+     */
     public static void run(Runnable callback, long delay, ExecutionMode mode) {
         run(getYggdrasilPlugin(), callback, delay, TimeMode.Ticks, mode);
     }
 
-    /** Runs a callback using the specified execution mode after a tick delay. */
+    /**
+     * Runs a callback using the specified execution mode after a tick delay.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param callback callback to run
+     * @param delay delay in ticks
+     * @param mode execution mode for the callback
+     */
     public static void run(Plugin plugin, Runnable callback, long delay, ExecutionMode mode) {
         run(plugin, callback, delay, TimeMode.Ticks, mode);
     }
 
-    /** Runs a callback with the specified delay type and execution mode, owned by Yggdrasil. */
+    /**
+     * Runs a callback with the specified delay type and execution mode, owned by Yggdrasil.
+     *
+     * @param callback callback to run
+     * @param delay delay in the selected time unit
+     * @param type unit used to measure the delay
+     * @param mode execution mode for the callback
+     */
     public static void run(Runnable callback, long delay, TimeMode type, ExecutionMode mode) {
         run(getYggdrasilPlugin(), callback, delay, type, mode);
     }
 
-    /** Runs a callback with the specified delay type and execution mode. */
+    /**
+     * Runs a callback with the specified delay type and execution mode.
+     *
+     * @param plugin plugin that owns the scheduled task
+     * @param callback callback to run
+     * @param delay delay in the selected time unit
+     * @param type unit used to measure the delay
+     * @param mode execution mode for the callback
+     */
     public static void run(Plugin plugin, Runnable callback, long delay, TimeMode type, ExecutionMode mode) {
         Plugin owner = Objects.requireNonNull(plugin, "plugin");
         Runnable task = Objects.requireNonNull(callback, "callback");
@@ -101,3 +153,4 @@ public final class DelayedRunner {
         return plugin;
     }
 }
+

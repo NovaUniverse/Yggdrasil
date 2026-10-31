@@ -20,7 +20,11 @@ public abstract class YggdrasilModule {
     private boolean starting;
     private String startupFailureReason;
 
-    /** Creates a module with a name used to form its owner-specific key. */
+    /**
+     * Creates a module with a name used to form its owner-specific key.
+     *
+     * @param name module name, which must not be blank
+     */
     protected YggdrasilModule(String name) {
         String moduleName = Objects.requireNonNull(name, "name").trim();
         if (moduleName.isEmpty()) {
@@ -29,17 +33,30 @@ public abstract class YggdrasilModule {
         this.name = moduleName;
     }
 
-    /** Declares a module that must be registered before this module can be enabled. */
+    /**
+     * Declares a module that must be registered before this module can be enabled.
+     *
+     * @param dependency required module class
+     */
     protected final void addDependency(Class<? extends YggdrasilModule> dependency) {
         dependencies.add(Objects.requireNonNull(dependency, "dependency"));
     }
 
-    /** Returns this module's configured name. */
+    /**
+     * Returns this module's configured name.
+     *
+     * @return configured module name
+     */
     public final String getName() {
         return name;
     }
 
-    /** Returns the plugin-specific key assigned when this module is registered. */
+    /**
+     * Returns the plugin-specific key assigned when this module is registered.
+     *
+     * @return registered module key
+     * @throws IllegalStateException if this module has not been registered
+     */
     public final NamespacedKey getKey() {
         if (key == null) {
             throw new IllegalStateException("This module has not been registered.");
@@ -47,7 +64,12 @@ public abstract class YggdrasilModule {
         return key;
     }
 
-    /** Returns the plugin that owns this module after registration. */
+    /**
+     * Returns the plugin that owns this module after registration.
+     *
+     * @return owning plugin
+     * @throws IllegalStateException if this module has not been registered
+     */
     public final Plugin getPlugin() {
         if (plugin == null) {
             boolean calledFromConstructor = STACK_WALKER.walk(frames -> frames.anyMatch(frame ->
@@ -62,7 +84,11 @@ public abstract class YggdrasilModule {
         return plugin;
     }
 
-    /** Returns the module classes that must be enabled before this module. */
+    /**
+     * Returns the module classes that must be enabled before this module.
+     *
+     * @return an unmodifiable view of the dependencies
+     */
     public final Set<Class<? extends YggdrasilModule>> getDependencies() {
         return Collections.unmodifiableSet(dependencies);
     }
@@ -99,12 +125,20 @@ public abstract class YggdrasilModule {
         return new StartupFailureException(failureReason, cause);
     }
 
-    /** Returns whether this module's startup has failed; a failed module must be re-registered to retry. */
+    /**
+     * Returns whether this module's startup has failed; a failed module must be re-registered to retry.
+     *
+     * @return {@code true} if startup failed
+     */
     public final boolean hasStartupFailed() {
         return startupFailureReason != null;
     }
 
-    /** Returns the startup failure reason, or {@code null} if startup has not failed. */
+    /**
+     * Returns the startup failure reason, or {@code null} if startup has not failed.
+     *
+     * @return startup failure reason, or {@code null} if startup has not failed
+     */
     public final String getStartupFailureReason() {
         return startupFailureReason;
     }

@@ -9,10 +9,16 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Supplies numbered color-coded teams for the GameEngineTestKit. */
 public class TestTeamProvider extends AbstractTeamProvider {
     private final List<AbstractTeam> teams;
     private final int size;
 
+    /**
+     * Creates the requested number of test teams.
+     *
+     * @param size number of teams to create
+     */
     public TestTeamProvider(int size) {
         this.size = size;
         teams = new ArrayList<>();
@@ -23,11 +29,18 @@ public class TestTeamProvider extends AbstractTeamProvider {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<AbstractTeam> getTeams() {
         return teams;
     }
 
+    /**
+     * Moves a player into the specified team, removing them from other teams first.
+     *
+     * @param team destination team
+     * @param player player to move
+     */
     public void joinTeam(AbstractTeam team, Player player) {
         for(AbstractTeam t : teams) {
             if (t.getMembers().contains(player.getUniqueId())) {
@@ -41,6 +54,11 @@ public class TestTeamProvider extends AbstractTeamProvider {
                 .append(Component.text(team.getDisplayName(), team.getTextColor())));
     }
 
+    /**
+     * Removes a player from their current team, if they belong to one.
+     *
+     * @param player player to remove
+     */
     public void leaveTeam(Player player) {
         for(AbstractTeam t : teams) {
             if (t.getMembers().contains(player.getUniqueId())) {

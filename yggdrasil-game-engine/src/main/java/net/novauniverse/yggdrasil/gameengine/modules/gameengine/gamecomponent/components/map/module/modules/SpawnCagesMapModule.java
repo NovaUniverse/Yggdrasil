@@ -26,6 +26,10 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Builds temporary barrier cages around configured spawn areas and opens them after a countdown.
+ * Requires {@link SpawnLocationMapModule} to provide at least one spawn and its interior size.
+ */
 public class SpawnCagesMapModule extends MapModule {
     private static final Sound COUNTDOWN_SOUND = Sound.sound(
             Key.key("block.note_block.pling"), Sound.Source.BLOCK, 1.0F, 1.0F);
@@ -35,6 +39,13 @@ public class SpawnCagesMapModule extends MapModule {
     private final Timer timer;
     private final Map<BlockPosition, BlockData> originalBlocks = new LinkedHashMap<>();
 
+    /**
+     * Creates the module from its map configuration.
+     *
+     * @param game game that owns the module
+     * @param configuration module configuration containing {@code countdown_seconds}
+     * @throws IllegalArgumentException if the countdown is missing, invalid, or not positive
+     */
     public SpawnCagesMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
         if(!configuration.has("countdown_seconds") || !configuration.get("countdown_seconds").isJsonPrimitive() || !configuration.get("countdown_seconds").getAsJsonPrimitive().isNumber()) {
@@ -172,8 +183,10 @@ public class SpawnCagesMapModule extends MapModule {
         return TextColor.color(red, green, 0);
     }
 
+    /** World-qualified block coordinates used to restore blocks replaced by cage barriers. */
     private record BlockPosition(World world, int x, int y, int z) { }
 
+    /** Places the cages and starts the countdown with its initial subtitle and sound. */
     @Override
     public void onStart() {
         setCageState(true);
@@ -186,22 +199,34 @@ public class SpawnCagesMapModule extends MapModule {
         }
     }
 
+    /** Stops the countdown and restores every block replaced by a cage. */
     @Override
     public void onEnd(String reason) {
         Timer.tryStop(timer);
         setCageState(false);
     }
 
+    /** Stops the countdown and restores cage blocks if the owning plugin is disabled. */
     @Override
     public void onDisable() {
         Timer.tryStop(timer);
         setCageState(false);
     }
 
+    /**
+     * Returns the configured countdown duration in seconds.
+     *
+     * @return countdown duration
+     */
     public int getCountdown() {
         return countdown;
     }
 
+    /**
+     * Returns the remaining countdown time in whole seconds.
+     *
+     * @return remaining whole seconds
+     */
     public int getTimeLeft() {
         return (int) timer.getTimeLeft() / 1000;
     }

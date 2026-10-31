@@ -27,27 +27,47 @@ public final class ManagedWorld {
 		this.definition = Objects.requireNonNull(definition, "definition");
 	}
 
-	/** Returns the logical name used to identify this managed world. */
+	/**
+	 * Returns the logical name used to identify this managed world.
+	 *
+	 * @return logical world name
+	 */
 	public String getName() {
 		return definition.name();
 	}
 
-	/** Returns the plugin whose namespace stores this world and whose disable event unloads it. */
+	/**
+	 * Returns the plugin whose namespace stores this world and whose disable event unloads it.
+	 *
+	 * @return owning plugin
+	 */
 	public Plugin getOwner() {
 		return definition.owner();
 	}
 
-	/** Returns whether the world is retained after the manager shuts down. */
+	/**
+	 * Returns whether the world is retained after the manager shuts down.
+	 *
+	 * @return world retention policy
+	 */
 	public MultiverseManager.Retention getRetention() {
 		return definition.retention();
 	}
 
-	/** Returns the player handling policy configured for this world, or empty to use the manager default. */
+	/**
+	 * Returns the player handling policy configured for this world, or empty to use the manager default.
+	 *
+	 * @return configured player-unload policy, if present
+	 */
 	public Optional<MultiverseManager.PlayerUnloadAction> getPlayerUnloadAction() {
 		return Optional.ofNullable(definition.unloadPlayerAction());
 	}
 
-	/** Returns whether the underlying Paper world is currently loaded. */
+	/**
+	 * Returns whether the underlying Paper world is currently loaded.
+	 *
+	 * @return {@code true} if the Paper world is loaded
+	 */
 	public boolean isLoaded() {
 		manager.ensureEnabled();
 		return world != null;
@@ -63,19 +83,31 @@ public final class ManagedWorld {
 		return Optional.ofNullable(world);
 	}
 
-	/** Returns the Paper-reported dimension storage path once it is known. */
+	/**
+	 * Returns the Paper-reported dimension storage path once it is known.
+	 *
+	 * @return dimension storage path, if known
+	 */
 	public Optional<Path> getWorldPath() {
 		manager.ensureEnabled();
 		return Optional.ofNullable(worldPath);
 	}
 
-	/** Loads this world and returns this handle. */
+	/**
+	 * Loads this world and returns this handle.
+	 *
+	 * @return this managed-world handle
+	 */
 	public ManagedWorld load() {
 		manager.loadWorld(getName());
 		return this;
 	}
 
-	/** Unloads this world, saving it first, and applies its player unload policy. */
+	/**
+	 * Unloads this world, saving it first, and applies its player unload policy.
+	 *
+	 * @return {@code true} if the world was unloaded
+	 */
 	public boolean unload() {
 		return manager.unloadWorld(getName());
 	}
@@ -126,5 +158,6 @@ public final class ManagedWorld {
 		initialized = false;
 	}
 }
+
 
 

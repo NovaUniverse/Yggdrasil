@@ -9,7 +9,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface AutoLoad {
-    /** Whether discovery should also enable the module after registration. */
+    /**
+     * Whether discovery should also enable the module after registration.
+     *
+     * @return {@code true} to enable discovered modules after registration
+     */
     boolean autoEnable() default false;
 }
 

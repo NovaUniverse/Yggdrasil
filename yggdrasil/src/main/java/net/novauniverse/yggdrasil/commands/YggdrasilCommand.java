@@ -49,14 +49,19 @@ public final class YggdrasilCommand {
     private final LoggerManager loggerManager;
     private final ModuleManager moduleManager;
 
-    /** Creates the built-in command handler using the plugin's service managers. */
+    /**
+     * Creates the built-in command handler using the plugin's service managers.
+     *
+     * @param plugin Yggdrasil plugin instance
+     * @param loggerManager logger service used by logging commands
+     * @param moduleManager module service used by module commands
+     */
     public YggdrasilCommand(Yggdrasil plugin, LoggerManager loggerManager, ModuleManager moduleManager) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.loggerManager = Objects.requireNonNull(loggerManager, "loggerManager");
         this.moduleManager = Objects.requireNonNull(moduleManager, "moduleManager");
     }
 
-    /** Teleports a player to a loaded world selected by name. */
     @Subcommand(value = "world teleport", permission = "yggdrasil.commands.yggdrasil.world", permissionDescription = "Teleport between worlds", permissionDefault = PermissionDefault.OP)
     public void worldCommand(CommandSender sender, String[] args) {
         if (args.length != 1) {
@@ -76,7 +81,6 @@ public final class YggdrasilCommand {
         sender.sendMessage(Component.text("Teleported to world " + worldName + ".", NamedTextColor.GREEN));
     }
 
-    /** Supplies loaded world names for the world-teleport command. */
     @TabComplete(value = "world teleport", argument = 0)
     public List<String> completeWorlds(CommandSender sender, String[] args) {
         return sender.getServer().getWorlds().stream()
@@ -84,7 +88,6 @@ public final class YggdrasilCommand {
                 .toList();
     }
 
-    /** Exports a loaded or managed world as a ZIP template. */
     @Subcommand(value = "world export", permission = "yggdrasil.commands.yggdrasil.export",
             description = "Export a world dimension as a ZIP template",
             permissionDescription = "Export a world dimension to a ZIP file",
@@ -148,7 +151,6 @@ public final class YggdrasilCommand {
                 serverRoot, worldName, overwrite));
     }
 
-    /** Supplies loaded and managed world names for the export command. */
     @TabComplete(value = "world export", argument = 0)
     public List<String> completeExportWorlds(CommandSender sender, String[] args) {
         var names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -322,7 +324,6 @@ public final class YggdrasilCommand {
     private record ExportPlan(List<Path> directories, List<ExportFile> files, long totalBytes) {
     }
 
-    /** Sets the log level for the command sender or server console. */
     @Subcommand(value = "logger set", permission = LEVEL_PERMISSION,
             permissionDescription = "Set the Yggdrasil log level", permissionDefault = PermissionDefault.OP)
     public void setLogLevel(CommandSender sender, String[] args) {
@@ -360,13 +361,11 @@ public final class YggdrasilCommand {
         }
     }
 
-    /** Supplies available logger levels for command completion. */
     @TabComplete(value = "logger set", argument = 0)
     public List<String> completeLogLevel(CommandSender sender, String[] args) {
         return Arrays.stream(LogLevel.values()).map(Enum::name).toList();
     }
 
-    /** Lists the registered Yggdrasil modules and their enabled states. */
     @Subcommand(value = "module list", description = "List registered Yggdrasil modules")
     public void listModules(CommandSender sender, String[] args) {
         if (args.length != 0) {
@@ -387,7 +386,6 @@ public final class YggdrasilCommand {
         }
     }
 
-    /** Enables the registered module identified by its key. */
     @Subcommand(value = "module enable", description = "Enable a registered Yggdrasil module")
     public void enableModule(CommandSender sender, String[] args) {
         if (args.length != 1) {
@@ -412,7 +410,6 @@ public final class YggdrasilCommand {
         }
     }
 
-    /** Supplies disabled module keys for enable-command completion. */
     @TabComplete(value = "module enable", argument = 0)
     public List<String> completeDisabledModules(CommandSender sender, String[] args) {
         return moduleManager.getModules().stream()
@@ -421,7 +418,6 @@ public final class YggdrasilCommand {
                 .toList();
     }
 
-    /** Disables the registered module identified by its key. */
     @Subcommand(value = "module disable", description = "Disable a registered Yggdrasil module")
     public void disableModule(CommandSender sender, String[] args) {
         if (args.length != 1) {
@@ -446,7 +442,6 @@ public final class YggdrasilCommand {
         }
     }
 
-    /** Supplies enabled module keys for disable-command completion. */
     @TabComplete(value = "module disable", argument = 0)
     public List<String> completeEnabledModules(CommandSender sender, String[] args) {
         return moduleManager.getModules().stream()
@@ -467,6 +462,5 @@ public final class YggdrasilCommand {
         }
     }
 }
-
 
 

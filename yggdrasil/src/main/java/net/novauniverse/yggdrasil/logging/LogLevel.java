@@ -24,7 +24,12 @@ public enum LogLevel {
         this.verbosity = verbosity;
     }
 
-    /** Returns whether this message should pass a configured threshold. */
+    /**
+     * Returns whether this message should pass a configured threshold.
+     *
+     * @param threshold configured minimum verbosity
+     * @return {@code true} if this level is enabled by the threshold
+     */
     public boolean isEnabledBy(LogLevel threshold) {
         return this != NONE && threshold != NONE && verbosity <= threshold.verbosity;
     }

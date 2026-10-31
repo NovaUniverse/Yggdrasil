@@ -24,7 +24,11 @@ import java.util.List;
  * Game component that spawns players at the start of the game. Required map module is {@link net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpawnLocationMapModule} to be provided
  */
 public class SpawnPlayerOnStart extends GameComponent {
-    /** Creates the spawn component for the specified game. */
+    /**
+     * Creates the spawn component for the specified game.
+     *
+     * @param game game whose participants will be teleported
+     */
     public SpawnPlayerOnStart(Game game) {
         super(game);
     }

@@ -10,10 +10,23 @@ import java.util.Objects;
 
 /**
  * Immutable metadata parsed from one map definition JSON file.
+ *
+ * @param name logical map name
+ * @param displayName user-facing map name
+ * @param description optional map description
+ * @param worldTemplateFile resolved world template file or directory
+ * @param modules map-module keys and their configuration objects
  */
 public record GameMapData(String name, String displayName, String description, File worldTemplateFile,
                           Map<String, JsonObject> modules) {
-    /** Creates map metadata without any configured map modules. */
+    /**
+     * Creates map metadata without any configured map modules.
+     *
+     * @param name logical map name
+     * @param displayName user-facing map name
+     * @param description map description
+     * @param worldTemplateFile resolved world template file or directory
+     */
     public GameMapData(String name, String displayName, String description, File worldTemplateFile) {
         this(name, displayName, description, worldTemplateFile, Map.of());
     }
@@ -47,6 +60,8 @@ public record GameMapData(String name, String displayName, String description, F
 
     /**
      * Returns the configured modules, with each JSON value copied to protect this data object.
+     *
+     * @return an immutable map containing deep copies of module configuration objects
      */
     @Override
     public Map<String, JsonObject> modules() {

@@ -16,17 +16,29 @@ public class TeamManager extends YggdrasilModule {
         super("team_manager");
     }
 
-    /** Sets the provider used to supply teams. */
+    /**
+     * Sets the provider used to supply teams.
+     *
+     * @param teamProvider provider used to supply teams
+     */
     public void setTeamProvider(AbstractTeamProvider teamProvider) {
         this.teamProvider = teamProvider;
     }
 
-    /** Returns the configured team provider, or {@code null} if none has been set. */
+    /**
+     * Returns the configured team provider, or {@code null} if none has been set.
+     *
+     * @return configured provider, or {@code null}
+     */
     public AbstractTeamProvider getTeamProvider() {
         return teamProvider;
     }
 
-    /** Returns all teams from the provider, or an empty list if no provider is configured. */
+    /**
+     * Returns all teams from the provider, or an empty list if no provider is configured.
+     *
+     * @return teams supplied by the configured provider
+     */
     public List<AbstractTeam> getTeams() {
         if(teamProvider == null) {
             return List.of();
@@ -34,19 +46,33 @@ public class TeamManager extends YggdrasilModule {
         return teamProvider.getTeams();
     }
 
-    /** Returns the team containing the player UUID, or {@code null} if the player is not on a team. */
+    /**
+     * Returns the team containing the player UUID, or {@code null} if the player is not on a team.
+     *
+     * @param uuid player UUID
+     * @return matching team, or {@code null}
+     */
     @Nullable
     public AbstractTeam getPlayerTeam(UUID uuid) {
          return getTeams().stream().filter(t -> t.isMember(uuid)).findFirst().orElse(null);
     }
 
-    /** Returns the team containing the player, or {@code null} if the player is not on a team. */
+    /**
+     * Returns the team containing the player, or {@code null} if the player is not on a team.
+     *
+     * @param player player to look up
+     * @return matching team, or {@code null}
+     */
     @Nullable
     public AbstractTeam getPlayerTeam(OfflinePlayer player) {
         return getPlayerTeam(player.getUniqueId());
     }
 
-    /** Returns only teams that currently have online members. */
+    /**
+     * Returns only teams that currently have online members.
+     *
+     * @return teams with at least one online member
+     */
     public List<AbstractTeam> getTeamsWithOnlineMembers() {
         return getTeams().stream().filter(AbstractTeam::hasOnlineMembers).toList();
     }

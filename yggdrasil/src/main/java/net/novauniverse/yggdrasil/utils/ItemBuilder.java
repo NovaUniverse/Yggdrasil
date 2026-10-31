@@ -37,17 +37,30 @@ import java.util.function.Consumer;
 public class ItemBuilder<B extends ItemBuilder<B>> {
     private final ItemStack item;
 
-    /** Creates a builder for one item of the specified material. */
+    /**
+     * Creates a builder for one item of the specified material.
+     *
+     * @param material material to build
+     */
     public ItemBuilder(Material material) {
         this.item = new ItemStack(Objects.requireNonNull(material, "material"));
     }
 
-    /** Creates a builder from a clone of the supplied item stack. */
+    /**
+     * Creates a builder from a clone of the supplied item stack.
+     *
+     * @param itemStack stack to copy
+     */
     public ItemBuilder(ItemStack itemStack) {
         this.item = Objects.requireNonNull(itemStack, "itemStack").clone();
     }
 
-    /** Sets the stack amount. Amounts must be positive. */
+    /**
+     * Sets the stack amount. Amounts must be positive.
+     *
+     * @param amount positive item count
+     * @return this builder
+     */
     public B amount(int amount) {
         if (amount < 1) {
             throw new IllegalArgumentException("Item amount must be positive: " + amount);
@@ -56,21 +69,36 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         return self();
     }
 
-    /** Sets the item's Adventure display name. */
+    /**
+     * Sets the item's Adventure display name.
+     *
+     * @param name display name component
+     * @return this builder
+     */
     public B name(Component name) {
         Objects.requireNonNull(name, "name");
         editMeta(meta -> meta.displayName(name));
         return self();
     }
 
-    /** Replaces the item's lore with the supplied Adventure components. */
+    /**
+     * Replaces the item's lore with the supplied Adventure components.
+     *
+     * @param lore replacement lore lines
+     * @return this builder
+     */
     public B lore(List<Component> lore) {
         List<Component> loreCopy = List.copyOf(Objects.requireNonNull(lore, "lore"));
         editMeta(meta -> meta.lore(loreCopy));
         return self();
     }
 
-    /** Adds one Adventure component to the item's lore. */
+    /**
+     * Adds one Adventure component to the item's lore.
+     *
+     * @param line lore line to append
+     * @return this builder
+     */
     public B addLore(Component line) {
         Objects.requireNonNull(line, "line");
         editMeta(meta -> {
@@ -84,13 +112,23 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         return self();
     }
 
-    /** Removes all lore from the item. */
+    /**
+     * Removes all lore from the item.
+     *
+     * @return this builder
+     */
     public B clearLore() {
         editMeta(meta -> meta.lore(List.of()));
         return self();
     }
 
-    /** Adds an enchantment, respecting the enchantment's level restrictions. */
+    /**
+     * Adds an enchantment, respecting the enchantment's level restrictions.
+     *
+     * @param enchantment enchantment to add
+     * @param level enchantment level
+     * @return this builder
+     */
     public B enchant(Enchantment enchantment, int level) {
         return enchant(enchantment, level, false);
     }
@@ -101,6 +139,7 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
      * @param enchantment enchantment to add
      * @param level enchantment level
      * @param ignoreLevelRestriction whether levels outside the enchantment's normal range are allowed
+     * @return this builder
      */
     public B enchant(Enchantment enchantment, int level, boolean ignoreLevelRestriction) {
         Objects.requireNonNull(enchantment, "enchantment");
@@ -108,14 +147,24 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         return self();
     }
 
-    /** Removes an enchantment from the item. */
+    /**
+     * Removes an enchantment from the item.
+     *
+     * @param enchantment enchantment to remove
+     * @return this builder
+     */
     public B removeEnchant(Enchantment enchantment) {
         Objects.requireNonNull(enchantment, "enchantment");
         editMeta(meta -> meta.removeEnchant(enchantment));
         return self();
     }
 
-    /** Adds item flags to the item. */
+    /**
+     * Adds item flags to the item.
+     *
+     * @param flags flags to add
+     * @return this builder
+     */
     public B flags(ItemFlag... flags) {
         Objects.requireNonNull(flags, "flags");
         for (ItemFlag flag : flags) {
@@ -125,7 +174,12 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         return self();
     }
 
-    /** Removes item flags from the item. */
+    /**
+     * Removes item flags from the item.
+     *
+     * @param flags flags to remove
+     * @return this builder
+     */
     public B removeFlags(ItemFlag... flags) {
         Objects.requireNonNull(flags, "flags");
         for (ItemFlag flag : flags) {
@@ -135,20 +189,34 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         return self();
     }
 
-    /** Sets whether the item is unbreakable. */
+    /**
+     * Sets whether the item is unbreakable.
+     *
+     * @param unbreakable whether the item cannot take durability damage
+     * @return this builder
+     */
     public B unbreakable(boolean unbreakable) {
         editMeta(meta -> meta.setUnbreakable(unbreakable));
         return self();
     }
 
-    /** Applies custom changes to the item's metadata. */
+    /**
+     * Applies custom changes to the item's metadata.
+     *
+     * @param editor metadata customization operation
+     * @return this builder
+     */
     public B editMeta(Consumer<ItemMeta> editor) {
         Objects.requireNonNull(editor, "editor");
         editMetaInternal(editor);
         return self();
     }
 
-    /** Returns a copy of the item stack built so far. */
+    /**
+     * Returns a copy of the item stack built so far.
+     *
+     * @return an independent copy of the built item stack
+     */
     public ItemStack build() {
         return item.clone();
     }
@@ -159,7 +227,14 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         }
     }
 
-    /** Applies a change to metadata of the expected subtype, failing if the item does not support it. */
+    /**
+     * Applies a change to metadata of the expected subtype, failing if the item does not support it.
+     *
+     * @param <M> expected metadata subtype
+     * @param metaType class representing the expected metadata subtype
+     * @param editor metadata customization operation
+     * @throws IllegalStateException if the item does not support the requested metadata subtype
+     */
     protected final <M extends ItemMeta> void editTypedMeta(Class<M> metaType, Consumer<M> editor) {
         Objects.requireNonNull(metaType, "metaType");
         Objects.requireNonNull(editor, "editor");
@@ -172,7 +247,11 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         });
     }
 
-    /** Returns this instance as its concrete fluent builder type. */
+    /**
+     * Returns this instance as its concrete fluent builder type.
+     *
+     * @return this builder cast to its concrete subtype
+     */
     @SuppressWarnings("unchecked")
     protected final B self() {
         return (B) this;
@@ -194,14 +273,24 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             super(Material.PLAYER_HEAD);
         }
 
-        /** Sets the owning player profile. The supplied profile is cloned. */
+        /**
+         * Sets the owning player profile. The supplied profile is cloned.
+         *
+         * @param profile profile to assign
+         * @return this builder
+         */
         public PlayerHead profile(PlayerProfile profile) {
             PlayerProfile profileCopy = Objects.requireNonNull(profile, "profile").clone();
             editTypedMeta(SkullMeta.class, meta -> meta.setPlayerProfile(profileCopy));
             return this;
         }
 
-        /** Sets the head owner from an offline player. */
+        /**
+         * Sets the head owner from an offline player.
+         *
+         * @param player player to use as the head owner
+         * @return this builder
+         */
         public PlayerHead owner(OfflinePlayer player) {
             Objects.requireNonNull(player, "player");
             editTypedMeta(SkullMeta.class, meta -> {
@@ -250,33 +339,58 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             super(Material.WRITTEN_BOOK);
         }
 
-        /** Sets the book's title. */
+        /**
+         * Sets the book's title.
+         *
+         * @param title title component
+         * @return this builder
+         */
         public Book title(Component title) {
             editTypedMeta(BookMeta.class, meta -> meta.title(Objects.requireNonNull(title, "title")));
             return this;
         }
 
-        /** Sets the book's author. */
+        /**
+         * Sets the book's author.
+         *
+         * @param author author component
+         * @return this builder
+         */
         public Book author(Component author) {
             editTypedMeta(BookMeta.class, meta -> meta.author(Objects.requireNonNull(author, "author")));
             return this;
         }
 
-        /** Replaces the book's pages. */
+        /**
+         * Replaces the book's pages.
+         *
+         * @param pages replacement page components
+         * @return this builder
+         */
         public Book pages(List<Component> pages) {
             List<Component> pageCopy = List.copyOf(Objects.requireNonNull(pages, "pages"));
             editTypedMeta(BookMeta.class, meta -> meta.pages(pageCopy));
             return this;
         }
 
-        /** Appends one page to the book. */
+        /**
+         * Appends one page to the book.
+         *
+         * @param page page component to append
+         * @return this builder
+         */
         public Book addPage(Component page) {
             Objects.requireNonNull(page, "page");
             editTypedMeta(BookMeta.class, meta -> meta.addPages(page));
             return this;
         }
 
-        /** Sets the book's generation state. */
+        /**
+         * Sets the book's generation state.
+         *
+         * @param generation generation state
+         * @return this builder
+         */
         public Book generation(BookMeta.Generation generation) {
             Objects.requireNonNull(generation, "generation");
             editTypedMeta(BookMeta.class, meta -> meta.setGeneration(generation));
@@ -301,39 +415,69 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             super(requireMetaMaterial(material, PotionMeta.class));
         }
 
-        /** Sets the potion's base type. */
+        /**
+         * Sets the potion's base type.
+         *
+         * @param type base potion type
+         * @return this builder
+         */
         public Potion baseType(PotionType type) {
             Objects.requireNonNull(type, "type");
             editTypedMeta(PotionMeta.class, meta -> meta.setBasePotionType(type));
             return this;
         }
 
-        /** Sets the potion's custom color. */
+        /**
+         * Sets the potion's custom color.
+         *
+         * @param color custom potion color
+         * @return this builder
+         */
         public Potion color(Color color) {
             editTypedMeta(PotionMeta.class, meta -> meta.setColor(Objects.requireNonNull(color, "color")));
             return this;
         }
 
-        /** Adds a custom effect, optionally replacing an effect of the same type. */
+        /**
+         * Adds a custom effect, optionally replacing an effect of the same type.
+         *
+         * @param effect effect to add
+         * @param overwrite whether an existing effect of the same type should be replaced
+         * @return this builder
+         */
         public Potion effect(PotionEffect effect, boolean overwrite) {
             Objects.requireNonNull(effect, "effect");
             editTypedMeta(PotionMeta.class, meta -> meta.addCustomEffect(effect, overwrite));
             return this;
         }
 
-        /** Adds or replaces a custom effect of the same type. */
+        /**
+         * Adds or replaces a custom effect of the same type.
+         *
+         * @param effect effect to add
+         * @return this builder
+         */
         public Potion effect(PotionEffect effect) {
             return effect(effect, true);
         }
 
-        /** Removes all custom effects of the specified type. */
+        /**
+         * Removes all custom effects of the specified type.
+         *
+         * @param effectType type of effects to remove
+         * @return this builder
+         */
         public Potion removeEffect(PotionEffectType effectType) {
             Objects.requireNonNull(effectType, "effectType");
             editTypedMeta(PotionMeta.class, meta -> meta.removeCustomEffect(effectType));
             return this;
         }
 
-        /** Removes all custom effects from the potion. */
+        /**
+         * Removes all custom effects from the potion.
+         *
+         * @return this builder
+         */
         public Potion clearEffects() {
             editTypedMeta(PotionMeta.class, PotionMeta::clearCustomEffects);
             return this;
@@ -347,12 +491,25 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             super(Material.ENCHANTED_BOOK);
         }
 
-        /** Adds a stored enchantment while respecting its normal level restrictions. */
+        /**
+         * Adds a stored enchantment while respecting its normal level restrictions.
+         *
+         * @param enchantment enchantment to store
+         * @param level enchantment level
+         * @return this builder
+         */
         public EnchantedBook storedEnchant(Enchantment enchantment, int level) {
             return storedEnchant(enchantment, level, false);
         }
 
-        /** Adds a stored enchantment. */
+        /**
+         * Adds a stored enchantment.
+         *
+         * @param enchantment enchantment to store
+         * @param level enchantment level
+         * @param ignoreLevelRestriction whether levels outside the normal range are allowed
+         * @return this builder
+         */
         public EnchantedBook storedEnchant(Enchantment enchantment, int level, boolean ignoreLevelRestriction) {
             Objects.requireNonNull(enchantment, "enchantment");
             editTypedMeta(EnchantmentStorageMeta.class,
@@ -360,7 +517,12 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             return this;
         }
 
-        /** Removes a stored enchantment. */
+        /**
+         * Removes a stored enchantment.
+         *
+         * @param enchantment enchantment to remove
+         * @return this builder
+         */
         public EnchantedBook removeStoredEnchant(Enchantment enchantment) {
             Objects.requireNonNull(enchantment, "enchantment");
             editTypedMeta(EnchantmentStorageMeta.class, meta -> meta.removeStoredEnchant(enchantment));
@@ -384,7 +546,12 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
             super(requireLeatherArmorMaterial(material));
         }
 
-        /** Sets the leather armor's dye color. */
+        /**
+         * Sets the leather armor's dye color.
+         *
+         * @param color dye color to apply
+         * @return this builder
+         */
         public LeatherArmor color(Color color) {
             editTypedMeta(LeatherArmorMeta.class, meta -> meta.setColor(Objects.requireNonNull(color, "color")));
             return this;
@@ -399,6 +566,9 @@ public class ItemBuilder<B extends ItemBuilder<B>> {
         }
     }
 }
+
+
+
 
 
 

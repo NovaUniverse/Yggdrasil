@@ -31,7 +31,11 @@ public final class LoggerManager implements Listener, AutoCloseable {
     private LogLevel consoleLevel;
     private volatile boolean closed;
 
-    /** Creates the manager, loads its configuration, and registers its player listener. */
+    /**
+     * Creates the manager, loads its configuration, and registers its player listener.
+     *
+     * @param plugin Yggdrasil plugin instance that owns the manager
+     */
     public LoggerManager(Yggdrasil plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.configFile = new File(plugin.getDataFolder(), "logger.yml");
@@ -54,24 +58,41 @@ public final class LoggerManager implements Listener, AutoCloseable {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    /** Creates a logger without a default system label. */
+    /**
+     * Creates a logger without a default system label.
+     *
+     * @return new logger instance
+     */
     public YggdrasilLogger createLogger() {
         return createLogger(null);
     }
 
-    /** Creates a logger that uses {@code name} as its default system label. */
+    /**
+     * Creates a logger that uses {@code name} as its default system label.
+     *
+     * @param name default system label, or {@code null} for none
+     * @return new logger instance
+     */
     public YggdrasilLogger createLogger(String name) {
         ensureOpen();
         String normalizedName = name == null || name.isBlank() ? null : name.trim();
         return new YggdrasilLogger(this, normalizedName);
     }
 
-    /** Returns the current console logging threshold. */
+    /**
+     * Returns the current console logging threshold.
+     *
+     * @return configured console threshold
+     */
     public LogLevel getConsoleLevel() {
         return consoleLevel;
     }
 
-    /** Changes and persists the console logging threshold. */
+    /**
+     * Changes and persists the console logging threshold.
+     *
+     * @param level new console threshold
+     */
     public void setConsoleLevel(LogLevel level) {
         ensureOpen();
         LogLevel updatedLevel = Objects.requireNonNull(level, "level");
@@ -85,14 +106,24 @@ public final class LoggerManager implements Listener, AutoCloseable {
         consoleLevel = updatedLevel;
     }
 
-    /** Returns a player's override, or the level implied by their permissions. */
+    /**
+     * Returns a player's override, or the level implied by their permissions.
+     *
+     * @param player player whose threshold is queried
+     * @return player override or permission-derived threshold
+     */
     public LogLevel getPlayerLevel(Player player) {
         Objects.requireNonNull(player, "player");
         LogLevel override = playerOverrides.get(player.getUniqueId());
         return override == null ? defaultPlayerLevel(player) : override;
     }
 
-    /** Sets a temporary logging threshold override for a player. */
+    /**
+     * Sets a temporary logging threshold override for a player.
+     *
+     * @param player player whose threshold is overridden
+     * @param level temporary threshold
+     */
     public void setPlayerLevel(Player player, LogLevel level) {
         ensureOpen();
         Objects.requireNonNull(player, "player");
@@ -122,7 +153,9 @@ public final class LoggerManager implements Listener, AutoCloseable {
         }
     }
 
-    /** Removes a player's temporary logging override when they leave. */
+    /** Removes a player's temporary logging override when they leave.
+     * @param event player-quit event
+     */
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         playerOverrides.remove(event.getPlayer().getUniqueId());
