@@ -10,7 +10,6 @@
 *.ear
 
 # Gradle caches and build output
-gradle/
 .gradle/
 **/build/
 .kotlin/
