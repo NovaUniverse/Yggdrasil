@@ -2,6 +2,8 @@
 
 Yggdrasil's core plugin provides a reflection-based command system for declaring a command tree in a handler class. Commands are registered at runtime through the server command map, with access isolated behind the version-specific NMS mapper.
 
+Usage and permissions for commands shipped with Yggdrasil modules are documented in [Built-in commands](built-in-commands.md).
+
 ## Registering a handler
 
 A class is a command handler when it has `@Command`. Register an instance during the owning plugin's `onEnable` method:
@@ -134,10 +136,6 @@ When no explicit permission is configured, Yggdrasil generates nodes using this 
 `<owner-plugin-name-lowercase>.command.<root>[.<subcommand.path>]`
 
 Spaces in a subcommand route become dots. The class-level permission, when set, is used for every route that does not specify its own permission. Permissions are registered with Bukkit's plugin manager so permission-management plugins can discover their descriptions and default values. If a node already exists, Yggdrasil leaves that existing permission unchanged.
-
-## Built-in Yggdrasil export command
-
-The core plugin provides `/yggdrasil world export <world> [overwrite]` (permission `yggdrasil.commands.yggdrasil.export`, default `OP`). It saves and exports a loaded world's dimension data, or uses the known storage path for an unloaded world managed by `MultiverseManager`. The ZIP is written to the server's world-container directory as `<WORLD_NAME>.zip`. If that file already exists, export refuses to replace it unless the optional `overwrite` argument is supplied. Export is refused if the uncompressed world data exceeds 1 GiB, contains symbolic links, or exceeds 100,000 filesystem entries. ZIP creation runs asynchronously after the server-thread world save and preflight size scan.
 
 ## Registration and lifecycle details
 

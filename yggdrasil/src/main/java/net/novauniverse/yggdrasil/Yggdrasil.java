@@ -212,7 +212,6 @@ public final class Yggdrasil extends JavaPlugin {
         if (instance == this) {
             instance = null;
         }
-        // TODO: Shut down the Yggdrasil core plugin.
     }
 }
 

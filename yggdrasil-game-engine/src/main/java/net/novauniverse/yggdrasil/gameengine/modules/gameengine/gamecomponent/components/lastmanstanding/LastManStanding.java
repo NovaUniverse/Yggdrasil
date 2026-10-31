@@ -71,7 +71,7 @@ public class LastManStanding extends GameComponent {
             }
         } else {
             List<UUID> soloPlayers = new ArrayList<>();
-            List<AbstractTeam> teams = teamManager.getTeams();
+            List<AbstractTeam> teams = new ArrayList<>();
 
             for(UUID player : players) {
                 AbstractTeam team = teamManager.getPlayerTeam(player);

@@ -3,6 +3,8 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine.map;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
+import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,6 +43,10 @@ public class MapRepository {
                 .toAbsolutePath().normalize();
         Path templateRoot = Objects.requireNonNull(mapsDirectory, "mapsDirectory").toPath()
                 .toAbsolutePath().normalize();
+        YggdrasilLogger logger = gameEngineLogger();
+        if (logger != null) {
+            logger.debug("Loading map definitions from " + dataPath + ".");
+        }
         Files.createDirectories(dataPath);
 
         List<Path> definitionFiles;
@@ -64,6 +70,9 @@ public class MapRepository {
 
         maps.clear();
         maps.addAll(parsedMaps);
+        if (logger != null) {
+            logger.debug("Loaded " + parsedMaps.size() + " map definition(s).");
+        }
     }
 
     /** Removes all map definitions currently held by this repository. */
@@ -77,6 +86,10 @@ public class MapRepository {
     }
 
     private static GameMapData readMap(Path definitionFile, Path templateRoot) throws IOException {
+        YggdrasilLogger logger = gameEngineLogger();
+        if (logger != null) {
+            logger.debug("Reading map definition " + definitionFile + ".");
+        }
         JsonObject json;
         try (Reader reader = Files.newBufferedReader(definitionFile)) {
             JsonElement root = JsonParser.parseReader(reader);
@@ -87,10 +100,13 @@ public class MapRepository {
         } catch (com.google.gson.JsonParseException exception) {
             throw new IOException("Invalid JSON in map definition " + definitionFile + ".", exception);
         }
+        if (logger != null) {
+            logger.trace("Map definition JSON from " + definitionFile + ": " + json);
+        }
 
         String name = requiredString(json, "name", definitionFile);
-        String displayName = requiredString(json, "displayName", definitionFile);
-        String description = requiredString(json, "description", definitionFile);
+        String displayName = requiredString(json, "display_name", definitionFile);
+        String description = optionalString(json, "description", definitionFile);
         String template = requiredString(json, "template", definitionFile);
         Map<String, JsonObject> modules = parseModules(json, definitionFile);
         Path templatePath;
@@ -108,7 +124,12 @@ public class MapRepository {
             throw new IOException("Map template path escapes the template directory in " + definitionFile + ".");
         }
 
-        return new GameMapData(name, displayName, description, templatePath.toFile(), modules);
+        GameMapData map = new GameMapData(name, displayName, description, templatePath.toFile(), modules);
+        if (logger != null) {
+            logger.trace("Parsed map '" + name + "' (display name '" + displayName + "', "
+                    + modules.size() + " module(s), template " + templatePath + ").");
+        }
+        return map;
     }
 
     private static Map<String, JsonObject> parseModules(JsonObject json, Path definitionFile) throws IOException {
@@ -145,9 +166,25 @@ public class MapRepository {
             throw new IOException("Map definition " + definitionFile + " requires a string '" + key + "' property.");
         }
         String result = value.getAsString();
-        if (result.isBlank() && !key.equals("description")) {
+        if (result.isBlank()) {
             throw new IOException("Map definition " + definitionFile + " has a blank '" + key + "' property.");
         }
-        return key.equals("description") ? result : result.trim();
+        return result.trim();
+    }
+
+    private static String optionalString(JsonObject json, String key, Path definitionFile) throws IOException {
+        JsonElement value = json.get(key);
+        if (value == null || value.isJsonNull()) {
+            return "";
+        }
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+            throw new IOException("Map definition " + definitionFile + " requires a string '" + key + "' property.");
+        }
+        return value.getAsString();
+    }
+
+    private static YggdrasilLogger gameEngineLogger() {
+        YggdrasilGameEngine gameEngine = YggdrasilGameEngine.getInstance();
+        return gameEngine == null ? null : gameEngine.getYggdrasilLogger();
     }
 }

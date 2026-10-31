@@ -9,7 +9,10 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.GameMapData;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
 import net.novauniverse.yggdrasil.module.modules.multiverse.ManagedWorld;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,13 +66,21 @@ public class GameMap extends GameComponent {
     /** Forwards the game's start callback to each configured map module. */
     @Override
     public void onStart() {
-        modules.forEach(loaded -> loaded.module().onStart());
+        for (LoadedMapModule loaded : modules) {
+            if (loaded.module() instanceof Listener listener) {
+                Bukkit.getPluginManager().registerEvents(listener, loaded.owner());
+            }
+            loaded.module().onStart();
+        }
     }
 
     /** Forwards the game's end callback to each configured map module. */
     @Override
     public void onEnd(String reason) {
-        modules.forEach(loaded -> loaded.module().onEnd(reason));
+        for (LoadedMapModule loaded : modules) {
+            unregisterListener(loaded.module());
+            loaded.module().onEnd(reason);
+        }
     }
 
     /** Notifies each configured map module after a player joins the game. */
@@ -96,6 +107,12 @@ public class GameMap extends GameComponent {
         return null;
     }
 
+    /** Get a map module as an Optional, which is empty if the module is not present. */
+    public <T extends MapModule> java.util.Optional<T> getMapModuleOptional(Class<T> moduleType) {
+        return java.util.Optional.ofNullable(getMapModule(moduleType));
+    }
+
+
     /** Returns an immutable snapshot of the map modules instantiated for the selected map. */
     public List<MapModule> getModules() {
         return modules.stream().map(LoadedMapModule::module).toList();
@@ -109,6 +126,7 @@ public class GameMap extends GameComponent {
                 continue;
             }
             try {
+                unregisterListener(loaded.module());
                 loaded.module().onDisable();
             } catch (RuntimeException exception) {
                 getGame().getGameEngineLogger().error("Map module " + loaded.module().getClass().getName()
@@ -159,6 +177,12 @@ public class GameMap extends GameComponent {
             }
         }
         return createdModules;
+    }
+
+    private static void unregisterListener(MapModule module) {
+        if (module instanceof Listener listener) {
+            HandlerList.unregisterAll(listener);
+        }
     }
 
     private record LoadedMapModule(Plugin owner, MapModule module) {

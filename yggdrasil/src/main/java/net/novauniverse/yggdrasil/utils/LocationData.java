@@ -90,6 +90,13 @@ public class LocationData {
         return new LocationData(Math.floor(x) + 0.5, y, Math.floor(z) + 0.5, yaw, pitch);
     }
 
+    /**
+     * Get a new instance of the BlockPosition of this location data, which is the same as this instance but without decimal points in the x, y and z values
+     */
+    public LocationData toBlockPosition() {
+        return new LocationData(Math.floor(x), Math.floor(y), Math.floor(z), yaw, pitch);
+    }
+
     /** Creates location data from the coordinates and rotation of a Bukkit location. */
     public static LocationData fromLocation(Location location) {
         return new LocationData(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
@@ -113,6 +120,22 @@ public class LocationData {
         float yaw = jsonObject.has("yaw") ? jsonObject.get("yaw").getAsFloat() : 0;
         float pitch = jsonObject.has("pitch") ? jsonObject.get("pitch").getAsFloat() : 0;
         return new LocationData(x, y, z, yaw, pitch);
+    }
+
+    public JsonObject toJsonObject() {
+        return toJsonObject(true);
+    }
+
+    public JsonObject toJsonObject(boolean includeRotation) {
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("x", x);
+        jsonObject.addProperty("y", y);
+        jsonObject.addProperty("z", z);
+        if(includeRotation) {
+            jsonObject.addProperty("yaw", yaw);
+            jsonObject.addProperty("pitch", pitch);
+        }
+        return jsonObject;
     }
 }
 

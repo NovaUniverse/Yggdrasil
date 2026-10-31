@@ -6,7 +6,11 @@ Yggdrasil modules provide plugin-like components that can be registered, enabled
 
 Extend `YggdrasilModule` and pass a module name to `super`. The name is combined with the owning plugin's namespace when the manager registers the module. For example, a plugin named `ExamplePlugin` registering a module named `greeter` has the key `exampleplugin:greeter`.
 
+Modules require a no-argument constructor. The manager attaches the owning plugin after construction, so constructors must not call `getPlugin()`; use it from `onLoad()` or a later lifecycle hook instead. Registration errors distinguish a missing no-argument constructor from an exception thrown inside the constructor.
+
 Lifecycle methods are optional. `onLoad()`, `onEnable()`, and `onDisable()` default to no-ops; override only the methods the module needs. `onLoad()` runs once after registration, `onEnable()` runs when the module starts, and `onDisable()` runs when it stops.
+
+If startup cannot continue, call `fail(reason)` from `onEnable()`. This aborts startup, runs the normal cleanup hook, and records the failure reason. Uncaught runtime exceptions from `onLoad()` or `onEnable()` are logged with their stack traces and do not propagate to the caller; the module is marked failed and `hasStartupFailed()` / `getStartupFailureReason()` expose the failure. Auto-enable also continues without throwing for hook failures. A failed module cannot be enabled again until it is unregistered and registered again. Exceptions from `onDisable()` are logged, while cleanup continues and the module is considered disabled.
 
 ```java
 package com.exampleplugin.modules;
@@ -60,9 +64,13 @@ manager.disableModule("exampleplugin:greeter");
 boolean running = manager.isEnabled("exampleplugin:greeter");
 GreeterModule greeter = manager.require(GreeterModule.class);
 var byKey = manager.require("exampleplugin:greeter");
+greeter.enable();
+greeter.disable();
 ```
 
-`require(GreeterModule.class)` and `require("exampleplugin:greeter")` enable the registered module and its dependencies if it is not already enabled, then return its instance. Calling `require` for an already-enabled module is a no-op. If the module has not been registered, `require` throws `IllegalStateException`; it does not register or load the module.
+Registered module instances expose `enable()` and `disable()` convenience methods. They delegate to the module manager, preserving dependency enabling and dependent cleanup behavior.
+
+`require(GreeterModule.class)` and `require("exampleplugin:greeter")` attempt to enable the registered module and its dependencies if it is not already enabled, then return its instance. Hook failures are logged and can be checked with `hasStartupFailed()`; they are not thrown by `require`. Calling `require` for an already-enabled module is a no-op. If the module has not been registered, `require` throws `IllegalStateException`; it does not register or load the module.
 
 `getModule(GreeterModule.class)` returns the requested module type (or `null` if it is not registered). `getModule("exampleplugin:greeter")` returns a `YggdrasilModule` (or `null`). `getModules()` returns an immutable snapshot of registered modules.
 
@@ -104,7 +112,7 @@ public ReportsModule() {
 }
 ```
 
-The dependency must be registered before the dependent module can start. Attempting to enable a module with an unregistered dependency throws `IllegalStateException`. Enabling a module automatically enables its registered dependencies first. Cyclic dependencies are rejected.
+The dependency must be registered before the dependent module can start. Attempting to enable a module with an unregistered dependency throws `IllegalStateException`. Enabling a module automatically enables its registered dependencies first. Cyclic dependencies are rejected. If a dependency's startup fails, the dependent is also marked as failed and does not run its `onEnable()` hook; its failure reason identifies the dependency that failed.
 
 When a module is disabled, enabled modules that depend on it are disabled first. Thus a dependent's `onDisable()` runs before the dependency's `onDisable()`. When the owning plugin is disabled, its modules are disabled and unregistered as part of cleanup. The Yggdrasil manager also shuts down its remaining modules when Yggdrasil itself is disabled.
 

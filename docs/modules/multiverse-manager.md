@@ -39,6 +39,46 @@ World bukkitWorld = arena.getWorld().orElseThrow();
 arena.unload();
 ```
 
+### Create a world from a template
+
+Pass the path to a template folder or ZIP to `fromTemplate()`. The template is copied into managed world storage; the source remains unchanged. A template must contain dimension data with a `region/` directory at its root.
+
+```java
+import net.novauniverse.yggdrasil.Yggdrasil;
+import net.novauniverse.yggdrasil.module.modules.multiverse.ManagedWorld;
+import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.plugin.Plugin;
+
+import java.nio.file.Path;
+
+Plugin ownerPlugin = Bukkit.getPluginManager().getPlugin("ArenaPlugin");
+if (ownerPlugin == null) {
+    throw new IllegalStateException("ArenaPlugin is not installed");
+}
+MultiverseManager multiverse = Yggdrasil.getInstance().getModuleManager()
+        .getModule(MultiverseManager.class);
+if (multiverse == null) {
+    throw new IllegalStateException("MultiverseManager is not enabled");
+}
+
+Path template = ownerPlugin.getDataFolder().toPath().resolve("templates/lobby.zip");
+ManagedWorld lobby = multiverse.create("lobby")
+        .fromTemplate(template)
+        .ownedBy(ownerPlugin)
+        .withRetention(MultiverseManager.Retention.TEMPORARY)
+        .withAutosave(false)
+        .withPlayerUnloadAction(MultiverseManager.PlayerUnloadAction.KICK)
+        .build();
+
+World lobbyWorld = lobby.getWorld().orElseThrow();
+// When finished, unload the world. TEMPORARY storage is removed when MultiverseManager shuts down.
+lobby.unload();
+```
+
+For `PERMANENT` storage, an existing managed world is loaded as-is; the template is only imported when that world's storage does not yet exist. Use `TEMPORARY` for disposable instances that should be replaced on provisioning and removed when the manager shuts down.
+
 The builder API supports:
 
 - `fromSeed(long)` / `fromSeed(String)` — normal generation with a numeric seed or Bukkit-style seed phrase.

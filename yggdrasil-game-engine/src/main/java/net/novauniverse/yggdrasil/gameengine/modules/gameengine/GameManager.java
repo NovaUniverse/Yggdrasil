@@ -2,12 +2,16 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine;
 
 import com.google.gson.JsonObject;
 import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.GracePeriodMapModule;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpawnCagesMapModule;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpawnLocationMapModule;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpectatorLocationMapModule;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.MapRepository;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.mappicker.MapPicker;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.mappicker.RandomMapPicker;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.GameMap;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.populator.GamePopulator;
 import net.novauniverse.yggdrasil.module.YggdrasilModule;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
@@ -24,6 +28,7 @@ import java.util.Objects;
 public class GameManager extends YggdrasilModule implements Listener {
     private MapRepository mapRepository;
     private MapPicker mapPicker;
+    private GamePopulator populator = null;
     private Game game;
     private final Map<String, RegisteredMapModule> mapModuleTypes = new LinkedHashMap<>();
 
@@ -43,12 +48,23 @@ public class GameManager extends YggdrasilModule implements Listener {
     @Override
     public void onLoad() {
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spawn_locations", SpawnLocationMapModule.class);
+        this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spectator_location", SpectatorLocationMapModule.class);
+        this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.grace_period", GracePeriodMapModule.class);
+        this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spawn_cages", SpawnCagesMapModule.class);
     }
 
     /** Assigns the game managed by this module. */
     public void loadGame(Game game) {
         this.game = game;
         this.game.load();
+    }
+
+    public GamePopulator getPopulator() {
+        return populator;
+    }
+
+    public void setPopulator(GamePopulator populator) {
+        this.populator = populator;
     }
 
     /** Returns the repository containing the available map definitions. */
@@ -112,6 +128,19 @@ public class GameManager extends YggdrasilModule implements Listener {
     /** Returns the plugin that registered the map-module name. */
     public Plugin getRegisteredMapModuleOwner(String name) {
         return requireRegisteredMapModule(normalizeMapModuleName(name)).owner();
+    }
+
+    public boolean startGame() {
+        if (this.game == null || !this.game.isLoaded()) {
+            return false;
+        }
+
+        if (this.game.hasStarted()) {
+            return false;
+        }
+
+        this.game.start();
+        return this.game.hasStarted();
     }
 
     /** Removes map-module registrations and active instances owned by a plugin as it disables. */

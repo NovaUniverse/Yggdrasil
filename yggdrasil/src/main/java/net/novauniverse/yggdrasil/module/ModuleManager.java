@@ -9,6 +9,8 @@ import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.net.JarURLConnection;
 import java.net.URISyntaxException;
@@ -81,14 +83,20 @@ public final class ModuleManager implements Listener, AutoCloseable {
         plugin.getYggdrasilLogger().info("Module", "Loading " + key + ".");
         try {
             module.onLoad();
-            if (autoEnable) {
-                enableModule(moduleClass);
-            }
         } catch (RuntimeException | Error exception) {
-            if (entry.state == State.LOADED) {
-                modules.remove(moduleClass);
+            String failureReason = failureReason(exception);
+            module.recordStartupFailure(failureReason);
+            entry.state = State.FAILED;
+            try {
+                module.onDisable();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
             }
-            throw exception;
+            logModuleFailure(entry, "failed to load: " + failureReason, exception);
+            return module;
+        }
+        if (autoEnable && entry.state != State.FAILED) {
+            enableModule(moduleClass);
         }
         return module;
     }
@@ -308,12 +316,15 @@ public final class ModuleManager implements Listener, AutoCloseable {
     }
 
     /** Enables dependencies recursively while detecting cycles and tracking rollback. */
-    private void enable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
+    private boolean enable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
         if (entry == null) {
             throw new IllegalArgumentException("Module is not registered.");
         }
         if (entry.state == State.ENABLED) {
-            return;
+            return true;
+        }
+        if (entry.state == State.FAILED) {
+            return false;
         }
         Class<? extends YggdrasilModule> moduleClass = entry.module.getClass().asSubclass(YggdrasilModule.class);
         if (!path.add(moduleClass) || entry.state == State.ENABLING) {
@@ -333,16 +344,33 @@ public final class ModuleManager implements Listener, AutoCloseable {
             }
             for (Class<? extends YggdrasilModule> dependencyClass : entry.module.getDependencies()) {
                 ModuleEntry dependency = modules.get(dependencyClass);
-                enable(dependency, path);
+                if (!enable(dependency, path)) {
+                    String failureReason = "Dependency " + dependency.module.getKey()
+                            + " failed to start for " + entry.module.getKey() + ".";
+                    entry.module.recordStartupFailure(failureReason);
+                    entry.state = State.FAILED;
+                    logModuleFailure(entry, "failed to start: " + failureReason, null);
+                    return false;
+                }
             }
             plugin.getYggdrasilLogger().info("Module", "Enabling " + entry.module.getKey() + ".");
             hookStarted = true;
-            entry.module.onEnable();
+            entry.module.beginStartup();
+            try {
+                entry.module.onEnable();
+            } catch (YggdrasilModule.StartupFailureException exception) {
+                throw exception;
+            } catch (RuntimeException exception) {
+                throw entry.module.fail(exception.getClass().getName(), exception);
+            } finally {
+                entry.module.finishStartup();
+            }
             if (entry.module instanceof Listener listener) {
                 plugin.getServer().getPluginManager().registerEvents(listener, entry.module.getPlugin());
                 entry.listenerRegistered = true;
             }
             entry.state = State.ENABLED;
+            return true;
         } catch (RuntimeException | Error exception) {
             if (entry.listenerRegistered && entry.module instanceof Listener listener) {
                 HandlerList.unregisterAll(listener);
@@ -355,16 +383,19 @@ public final class ModuleManager implements Listener, AutoCloseable {
                     exception.addSuppressed(disableException);
                 }
             }
-            entry.state = State.LOADED;
-            throw exception;
+            String failureReason = failureReason(exception);
+            entry.module.recordStartupFailure(failureReason);
+            entry.state = State.FAILED;
+            logModuleFailure(entry, "failed to start: " + failureReason, exception);
+            return false;
         } finally {
             path.remove(moduleClass);
         }
     }
 
-    /** Disables enabled dependents before the selected module and aggregates failures. */
+    /** Disables enabled dependents before the selected module. */
     private void disable(ModuleEntry entry, Set<Class<? extends YggdrasilModule>> path) {
-        if (entry == null || entry.state == State.LOADED) {
+        if (entry == null || entry.state == State.LOADED || entry.state == State.FAILED) {
             return;
         }
         Class<? extends YggdrasilModule> moduleClass = entry.module.getClass().asSubclass(YggdrasilModule.class);
@@ -378,19 +409,10 @@ public final class ModuleManager implements Listener, AutoCloseable {
             return;
         }
         entry.state = State.DISABLING;
-        Throwable failure = null;
         try {
             for (ModuleEntry candidate : List.copyOf(modules.values())) {
                 if (candidate.state != State.LOADED && candidate.module.getDependencies().contains(moduleClass)) {
-                    try {
-                        disable(candidate, path);
-                    } catch (RuntimeException | Error exception) {
-                        if (failure == null) {
-                            failure = exception;
-                        } else {
-                            failure.addSuppressed(exception);
-                        }
-                    }
+                    disable(candidate, path);
                 }
             }
             if (entry.state != State.LOADED) {
@@ -402,23 +424,13 @@ public final class ModuleManager implements Listener, AutoCloseable {
                 try {
                     entry.module.onDisable();
                 } catch (RuntimeException | Error exception) {
-                    if (failure == null) {
-                        failure = exception;
-                    } else {
-                        failure.addSuppressed(exception);
-                    }
+                    logModuleFailure(entry, "failed to disable: " + failureReason(exception), exception);
                 } finally {
                     entry.state = State.LOADED;
                 }
             }
         } finally {
             path.remove(moduleClass);
-        }
-        if (failure instanceof RuntimeException runtimeException) {
-            throw runtimeException;
-        }
-        if (failure instanceof Error error) {
-            throw error;
         }
     }
 
@@ -441,19 +453,44 @@ public final class ModuleManager implements Listener, AutoCloseable {
         return modules.get(moduleClass);
     }
 
+    private static String failureReason(Throwable exception) {
+        String message = exception.getMessage();
+        return message == null || message.isBlank() ? exception.getClass().getName() : message;
+    }
+
+    private void logModuleFailure(ModuleEntry entry, String message, Throwable exception) {
+        plugin.getYggdrasilLogger().error("Module", "Module " + entry.module.getKey() + " " + message);
+        if (exception != null) {
+            exception.printStackTrace();
+        }
+    }
+
     /** Constructs a concrete module using its no-argument constructor. */
     private static <T extends YggdrasilModule> T instantiate(Class<T> moduleClass) {
         if (!YggdrasilModule.class.isAssignableFrom(moduleClass) || moduleClass.isInterface()
                 || Modifier.isAbstract(moduleClass.getModifiers())) {
             throw new IllegalArgumentException("Module class must be a concrete YggdrasilModule: " + moduleClass.getName());
         }
+        Constructor<T> constructor;
         try {
-            var constructor = moduleClass.getDeclaredConstructor();
+            constructor = moduleClass.getDeclaredConstructor();
+        } catch (NoSuchMethodException exception) {
+            throw new IllegalArgumentException("Cannot register module " + moduleClass.getName()
+                    + ": it must declare a no-argument constructor.", exception);
+        }
+
+        try {
             constructor.setAccessible(true);
             return constructor.newInstance();
+        } catch (InvocationTargetException exception) {
+            Throwable cause = exception.getCause() == null ? exception : exception.getCause();
+            String detail = cause.getMessage();
+            throw new IllegalArgumentException("The constructor for module " + moduleClass.getName()
+                    + " threw " + cause.getClass().getSimpleName()
+                    + (detail == null || detail.isBlank() ? "." : ": " + detail), cause);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            throw new IllegalArgumentException("Could not construct module " + moduleClass.getName()
-                    + "; a no-argument constructor is required.", exception);
+            throw new IllegalArgumentException("Could not access or invoke the no-argument constructor for module "
+                    + moduleClass.getName() + ".", exception);
         }
     }
 
@@ -506,6 +543,8 @@ public final class ModuleManager implements Listener, AutoCloseable {
     private enum State {
         /** Constructed, loaded, or disabled. */
         LOADED,
+        /** Startup failed; the module must be re-registered before retrying. */
+        FAILED,
         /** Its enable hook is currently running. */
         ENABLING,
         /** Fully enabled with listeners registered. */

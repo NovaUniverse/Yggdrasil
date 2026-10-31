@@ -7,19 +7,18 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlaye
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerRemovedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameStartedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.GameComponent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.populator.GamePopulator;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.winner.GameWinner;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Base type for a game managed by {@link GameManager}.
@@ -27,7 +26,9 @@ import java.util.UUID;
  */
 public abstract class Game implements Listener {
     private final Plugin plugin;
+    private final String name;
     private boolean isRunning = false;
+    private boolean hasEnded = false;
     private boolean loaded = false;
     private boolean useTeams = false;
     private @Nullable GameWinner winner = null;
@@ -43,6 +44,29 @@ public abstract class Game implements Listener {
     public Game(Plugin plugin, boolean useTeams) {
         this.plugin = plugin;
         this.useTeams = useTeams;
+        this.name = getClass().getSimpleName();
+    }
+
+    /**
+     * Creates a named game associated with the given plugin.
+     *
+     * @param plugin plugin used to register this game's listeners and resources
+     * @param useTeams whether this game uses teams
+     * @param name display name for this game
+     * @throws IllegalArgumentException if {@code name} is null or blank
+     */
+    public Game(Plugin plugin, boolean useTeams, String name) {
+        this.plugin = plugin;
+        this.useTeams = useTeams;
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Game name cannot be null or blank.");
+        }
+        this.name = name;
+    }
+
+    /** Returns the display name for this game. */
+    public String getName() {
+        return name;
     }
 
     /**
@@ -73,6 +97,11 @@ public abstract class Game implements Listener {
         loaded = true;
     }
 
+    /** Returns whether this game's load lifecycle has completed successfully. */
+    public boolean isLoaded() {
+        return loaded;
+    }
+
     /**
      * Starts this game, registers its listeners, and fires {@link GameStartedEvent}.
      *
@@ -87,6 +116,17 @@ public abstract class Game implements Listener {
         }
         try {
             this.getGameEngineLogger().info("Starting game " + this.getClass().getName());
+            GameManager gameManager = Yggdrasil.getInstance().getModuleManager().require(GameManager.class);
+            assert  gameManager != null;
+            GamePopulator populator = gameManager.getPopulator();
+            if(populator != null) {
+                YggdrasilGameEngine.getInstance().getYggdrasilLogger().debug("Asking GamePopulator to populate game");
+                List<Player> players = populator.populate();
+                YggdrasilGameEngine.getInstance().getYggdrasilLogger().debug("Populator returned list of " + players.size() + " players");
+                players.forEach(this::addPlayer);
+            } else {
+                YggdrasilGameEngine.getInstance().getYggdrasilLogger().debug("No GamePopulator is set in the GameManager. Skipping auto population");
+            }
 
             for (GameComponent component : gameComponents) {
                 if (component instanceof Listener listener) {
@@ -102,6 +142,7 @@ public abstract class Game implements Listener {
             }
 
             this.onStart();
+            hasEnded = false;
             isRunning = true;
             Bukkit.getPluginManager().callEvent(new GameStartedEvent(this));
         } catch (Exception exception) {
@@ -138,8 +179,34 @@ public abstract class Game implements Listener {
         }
         this.onEnd(reason);
         isRunning = false;
+        hasEnded = true;
         Bukkit.getPluginManager().callEvent(new GameEndedEvent(this, reason));
         return true;
+    }
+
+    /**
+     * Prepare the player for the game. This involves things like setting gamemode and giving required items.
+     * The game is responsible for calling this method when spawning players into the game. It also gets called when admin commands are used to add player back into thje game
+     * @param player The player to prepare
+     */
+    public void preparePlayer(Player player) {}
+
+    /**
+     * Checks whether this game has started and has not ended.
+     *
+     * @return {@code true} while this game is running
+     */
+    public boolean hasStarted() {
+        return isRunning && !hasEnded;
+    }
+
+    /**
+     * Checks whether this game has ended, distinguishing it from a game that has not started.
+     *
+     * @return {@code true} after this game's end lifecycle has completed
+     */
+    public boolean hasEnded() {
+        return hasEnded;
     }
 
     /**
@@ -224,6 +291,7 @@ public abstract class Game implements Listener {
             return false;
         }
         players.add(uuid);
+        this.onPlayerAdded(uuid);
         Bukkit.getPluginManager().callEvent(new GamePlayerAddedEvent(this, uuid));
         for (GameComponent component : gameComponents) {
             component.onPlayerAdded(uuid);
@@ -253,6 +321,7 @@ public abstract class Game implements Listener {
             return false;
         }
         players.remove(uuid);
+        this.onPlayerRemoved(uuid, killer);
         Bukkit.getPluginManager().callEvent(new GamePlayerRemovedEvent(this, uuid, killer));
         for (GameComponent component : gameComponents) {
             component.onPlayerRemoved(uuid);
@@ -270,6 +339,19 @@ public abstract class Game implements Listener {
     public boolean removePlayer(OfflinePlayer player, @Nullable UUID killer) {
         return removePlayer(player.getUniqueId(), killer);
     }
+
+    /**
+     * Called when a player is added to this game. This gets called before the onPlayerAdded() hook from components and before the GamePlayerAddedEvent is fired.
+     * @param uuid UUID of the player added
+     */
+    protected void onPlayerAdded(UUID uuid) {}
+
+    /**
+     * Called when a player is removed from this game. This gets called before the onPlayerRemoved() hook from components and before the GamePlayerRemovedEvent is fired.
+     * @param uuid UUID of the player removed
+     * @param killer The UUID of the player responsible for the removal, or {@code null} if none
+     */
+    protected void onPlayerRemoved(UUID uuid, @Nullable UUID killer) {}
 
     /**
      * Returns the game engine's logger.
@@ -303,6 +385,17 @@ public abstract class Game implements Listener {
             }
         }
         return null;
+    }
+
+    /** Returns the component assignable to the requested class as an Optional */
+    public <T extends GameComponent> Optional<T> getGameComponentOptional(Class<T> componentClass) {
+        Objects.requireNonNull(componentClass, "componentClass");
+        for (GameComponent component : gameComponents) {
+            if (componentClass.isInstance(component)) {
+                return Optional.of(componentClass.cast(component));
+            }
+        }
+        return Optional.empty();
     }
 
     /**

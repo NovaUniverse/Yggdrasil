@@ -46,38 +46,6 @@ public record GameMapData(String name, String displayName, String description, F
     }
 
     /**
-     * Returns the unique logical name used to load this map.
-     */
-    @Override
-    public String name() {
-        return name;
-    }
-
-    /**
-     * Returns the user-facing name for this map.
-     */
-    @Override
-    public String displayName() {
-        return displayName;
-    }
-
-    /**
-     * Returns the map description.
-     */
-    @Override
-    public String description() {
-        return description;
-    }
-
-    /**
-     * Returns the template file or directory resolved against the configured template folder.
-     */
-    @Override
-    public File worldTemplateFile() {
-        return worldTemplateFile;
-    }
-
-    /**
      * Returns the configured modules, with each JSON value copied to protect this data object.
      */
     @Override

@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -133,5 +134,19 @@ public final class Task {
     private void clearCancelledTask() {
         bukkitTask = null;
         millisecondTask = null;
+    }
+
+    public static boolean tryStart(@Nullable Task task) {
+        if (task == null) {
+            return false;
+        }
+        return task.start();
+    }
+
+    public static  boolean tryStop(@Nullable Task task) {
+        if (task == null) {
+            return false;
+        }
+        return task.stop();
     }
 }
