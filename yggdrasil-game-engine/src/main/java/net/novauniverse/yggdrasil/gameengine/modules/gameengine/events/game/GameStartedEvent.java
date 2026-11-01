@@ -1,6 +1,7 @@
-package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events;
+package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game;
 
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEvent;
 import org.bukkit.event.HandlerList;
 import org.jspecify.annotations.NonNull;
 

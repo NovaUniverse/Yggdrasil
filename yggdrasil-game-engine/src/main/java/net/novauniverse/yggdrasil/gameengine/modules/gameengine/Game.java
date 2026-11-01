@@ -2,14 +2,17 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine;
 
 import net.novauniverse.yggdrasil.Yggdrasil;
 import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEndedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerAddedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerRemovedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameStartedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game.GameEndedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.player.GamePlayerAddedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.player.GamePlayerRemovedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.team.GameTeamRemovedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game.GameStartedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.GameComponent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.populator.GamePopulator;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.winner.GameWinner;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
+import net.novauniverse.yggdrasil.module.modules.team.AbstractTeam;
+import net.novauniverse.yggdrasil.module.modules.team.TeamManager;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -338,13 +341,46 @@ public abstract class Game implements Listener {
         if(!players.contains(uuid)) {
             return false;
         }
+        TeamManager teamManager = getTeamManager();
+        AbstractTeam removedTeam = teamManager == null ? null : teamManager.getPlayerTeam(uuid);
         players.remove(uuid);
+        int playerPlacement = players.size() + 1;
+        int teamPlacement = 0;
+        boolean teamRemoved = removedTeam != null && players.stream()
+                .map(teamManager::getPlayerTeam)
+                .noneMatch(removedTeam::equals);
+        if (teamRemoved) {
+            List<AbstractTeam> remainingTeams = new ArrayList<>();
+            for (UUID remainingPlayer : players) {
+                AbstractTeam team = teamManager.getPlayerTeam(remainingPlayer);
+                if (team != null && !remainingTeams.contains(team)) {
+                    remainingTeams.add(team);
+                }
+            }
+            teamPlacement = remainingTeams.size() + 1;
+        }
         this.onPlayerRemoved(uuid, killer);
-        Bukkit.getPluginManager().callEvent(new GamePlayerRemovedEvent(this, uuid, killer));
+        Bukkit.getPluginManager().callEvent(new GamePlayerRemovedEvent(this, uuid, killer, playerPlacement));
+        if (teamRemoved) {
+            Bukkit.getPluginManager().callEvent(new GameTeamRemovedEvent(this, removedTeam, teamPlacement));
+        }
         for (GameComponent component : gameComponents) {
             component.onPlayerRemoved(uuid);
         }
         return true;
+    }
+
+    @Nullable
+    private TeamManager getTeamManager() {
+        if (!useTeams) {
+            return null;
+        }
+        Yggdrasil yggdrasil = Yggdrasil.getInstance();
+        if (yggdrasil == null) {
+            return null;
+        }
+        var moduleManager = yggdrasil.getModuleManager();
+        return moduleManager.isEnabled(TeamManager.class) ? moduleManager.getModule(TeamManager.class) : null;
     }
 
     /**

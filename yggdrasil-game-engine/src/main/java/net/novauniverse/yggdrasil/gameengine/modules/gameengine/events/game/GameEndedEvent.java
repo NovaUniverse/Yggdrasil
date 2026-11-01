@@ -1,13 +1,14 @@
-package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events;
+package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game;
 
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.winner.GameWinner;
 import org.bukkit.event.HandlerList;
 import org.jspecify.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
 /** Event fired after a game has ended. */
-public class GameEndedEvent extends  GameEvent {
+public class GameEndedEvent extends GameEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final String reason;
 

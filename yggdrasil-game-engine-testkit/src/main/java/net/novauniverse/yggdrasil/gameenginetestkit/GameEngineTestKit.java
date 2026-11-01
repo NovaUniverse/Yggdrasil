@@ -5,10 +5,11 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.novauniverse.yggdrasil.Yggdrasil;
 import net.novauniverse.yggdrasil.command.CommandRegistration;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.GameManager;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEndedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerAddedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GamePlayerRemovedEvent;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameStartedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game.GameEndedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.player.GamePlayerAddedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.player.GamePlayerRemovedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game.GameStartedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.team.GameTeamRemovedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.populator.GamePopulator;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.GameLobby;
 import net.novauniverse.yggdrasil.gameenginetestkit.devkit.DevKitCommand;
@@ -118,7 +119,15 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
         if (player != null) {
             name = player.getName();
         }
-        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + name, NamedTextColor.AQUA));
+        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + name, NamedTextColor.AQUA)
+                .append(Component.text(" (placement: " + event.getPlacement() + ")", NamedTextColor.GRAY)));
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onGameTeamRemoved(GameTeamRemovedEvent event) {
+        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": ", NamedTextColor.AQUA)
+                .append(Component.text(event.getTeam().getDisplayName(), event.getTeam().getTextColor()))
+                .append(Component.text(" (placement: " + event.getPlacement() + ")", NamedTextColor.GRAY)));
     }
 
     /** Loads the default configuration when the test kit is enabled. */

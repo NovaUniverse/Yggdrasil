@@ -31,7 +31,7 @@ Bukkit/Paper world and player operations must run on the server thread. Game eve
 
 ### Players and events
 
-Games store participating player UUIDs. Use `addPlayer` and `removePlayer` to update membership; these operations invoke the game's protected hooks, fire `GamePlayerAddedEvent` or `GamePlayerRemovedEvent`, and notify components. `removePlayer` accepts an optional killer UUID, which is propagated to the removal hook and event. Adding/removing players directly from the mutable list returned by `getPlayers()` bypasses those notifications and should be avoided.
+Games store participating player UUIDs. Use `addPlayer` and `removePlayer` to update membership; these operations invoke the game's protected hooks, fire `GamePlayerAddedEvent` or `GamePlayerRemovedEvent`, and notify components. `removePlayer` accepts an optional killer UUID, which is propagated to the removal hook and event. `GamePlayerRemovedEvent.getPlacement()` is the number of players remaining after removal plus one. In team games, removing the last remaining game participant from a team also fires `GameTeamRemovedEvent` after the player event; its placement is the number of other teams still represented by game participants plus one. Adding/removing players directly from the mutable list returned by `getPlayers()` bypasses those notifications and should be avoided.
 
 A `GamePopulator`, if configured on `GameManager`, returns players to add when the game starts. Games can also prepare players with `preparePlayer(Player)` and record a winner while running.
 
@@ -54,5 +54,6 @@ Implemented components:
 `GameMap` requires `MultiverseManager`. Before starting, it asks the configured `MapPicker` for a map, verifies its template, creates a temporary managed world, and instantiates each map module configured on that map. The game-map world is available from `GameMap.getWorld()` after the map has loaded.
 
 For JSON map metadata and built-in map-module configuration, see [Map modules](map-modules/README.md).
+
 
 

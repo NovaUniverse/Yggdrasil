@@ -1,6 +1,7 @@
-package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events;
+package net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.player;
 
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.GameEvent;
 import org.bukkit.event.HandlerList;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ public class GamePlayerRemovedEvent extends GameEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final UUID uuid;
     private final @Nullable UUID killer;
+    private final int placement;
 
     /**
      * Creates an event for a player removed from the given game.
@@ -19,11 +21,13 @@ public class GamePlayerRemovedEvent extends GameEvent {
      * @param game game the player left
      * @param uuid UUID of the removed player
      * @param killer UUID of the player responsible for the removal, or {@code null} if none
+     * @param placement number of players still in the game plus one
      */
-    public GamePlayerRemovedEvent(Game game, UUID uuid, @Nullable UUID killer) {
+    public GamePlayerRemovedEvent(Game game, UUID uuid, @Nullable UUID killer, int placement) {
         super(game);
         this.uuid = uuid;
         this.killer = killer;
+        this.placement = placement;
     }
 
     /** {@inheritDoc} */
@@ -57,5 +61,14 @@ public class GamePlayerRemovedEvent extends GameEvent {
      */
     public @Nullable UUID getKiller() {
         return killer;
+    }
+
+    /**
+     * Returns the player's placement, calculated as the number of players still in the game plus one.
+     *
+     * @return player's placement
+     */
+    public int getPlacement() {
+        return placement;
     }
 }
