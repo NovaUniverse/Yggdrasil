@@ -29,9 +29,10 @@ worlds: []
 #
 #   - name: minigame_template
 #     source: TEMPLATE
-#     template: templates/minigame.zip # Dimension snapshot with region/ at its root; relative to plugins/Yggdrasil/
+#     template: plugins/Yggdrasil/templates/minigame.zip # Dimension snapshot with region/ at its root; relative to the server root
 #     retention: TEMPORARY
 #     autosave: true
+
 
 
 

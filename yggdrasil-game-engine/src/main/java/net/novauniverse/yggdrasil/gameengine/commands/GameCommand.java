@@ -22,7 +22,7 @@ import java.util.UUID;
 @Command(
 		value = "game",
 		description = "Control the active game",
-		permission = "yggdrasil.gameengine.commands.game",
+		permission = "yggdrasil.gameengine.command.game",
 		permissionDescription = "Base permission for GameEngine game commands",
 		permissionDefault = PermissionDefault.OP
 )
@@ -35,7 +35,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "info",
-			permission = "yggdrasil.gameengine.commands.game.info",
+			permission = "yggdrasil.gameengine.command.game.info",
 			permissionDescription = "View information about the loaded game",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -77,7 +77,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "start",
-			permission = "yggdrasil.gameengine.commands.game.start",
+			permission = "yggdrasil.gameengine.command.game.start",
 			permissionDescription = "Start the game or its lobby countdown",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -120,7 +120,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "forcestart",
-			permission = "yggdrasil.gameengine.commands.game.forcestart",
+			permission = "yggdrasil.gameengine.command.game.forcestart",
 			permissionDescription = "Immediately start the game",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -157,7 +157,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "stop",
-			permission = "yggdrasil.gameengine.commands.game.stop",
+			permission = "yggdrasil.gameengine.command.game.stop",
 			permissionDescription = "Force-end the active game",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -186,7 +186,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "eliminate",
-			permission = "yggdrasil.gameengine.commands.game.eliminate",
+			permission = "yggdrasil.gameengine.command.game.eliminate",
 			permissionDescription = "Remove a player from the running game",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -217,7 +217,7 @@ public final class GameCommand {
 
 	@Subcommand(
 			value = "respawnplayer",
-			permission = "yggdrasil.gameengine.commands.game.respawnplayer",
+			permission = "yggdrasil.gameengine.command.game.respawnplayer",
 			permissionDescription = "Respawn a player in the running game",
 			permissionDefault = PermissionDefault.OP
 	)
@@ -344,6 +344,7 @@ public final class GameCommand {
 				.append(Component.text(value, NamedTextColor.AQUA));
 	}
 }
+
 
 
 

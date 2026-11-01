@@ -40,7 +40,7 @@ import java.util.zip.ZipOutputStream;
 /** Registers administrative commands for worlds, logging, and Yggdrasil modules. */
 @Command(value = "yggdrasil", description = "Yggdrasil framework commands")
 public final class YggdrasilCommand {
-    private static final String LEVEL_PERMISSION = "yggdrasil.commands.yggdrasil.logger.level";
+    private static final String LEVEL_PERMISSION = "yggdrasil.command.yggdrasil.logger.level";
     private static final long MAX_EXPORT_BYTES = 1L << 30;
     private static final int MAX_EXPORT_ENTRIES = 100_000;
     private static final String TEMPORARY_WORLD_MARKER = ".yggdrasil-managed-temporary";
@@ -62,7 +62,7 @@ public final class YggdrasilCommand {
         this.moduleManager = Objects.requireNonNull(moduleManager, "moduleManager");
     }
 
-    @Subcommand(value = "world teleport", permission = "yggdrasil.commands.yggdrasil.world", permissionDescription = "Teleport between worlds", permissionDefault = PermissionDefault.OP)
+    @Subcommand(value = "world teleport", permission = "yggdrasil.command.yggdrasil.world", permissionDescription = "Teleport between worlds", permissionDefault = PermissionDefault.OP)
     public void worldCommand(CommandSender sender, String[] args) {
         if (args.length != 1) {
             sender.sendMessage(Component.text("Usage: /yggdrasil world <world>", NamedTextColor.YELLOW));
@@ -88,7 +88,7 @@ public final class YggdrasilCommand {
                 .toList();
     }
 
-    @Subcommand(value = "world export", permission = "yggdrasil.commands.yggdrasil.export",
+    @Subcommand(value = "world export", permission = "yggdrasil.command.yggdrasil.export",
             description = "Export a world dimension as a ZIP template",
             permissionDescription = "Export a world dimension to a ZIP file",
             permissionDefault = PermissionDefault.OP)
@@ -462,5 +462,6 @@ public final class YggdrasilCommand {
         }
     }
 }
+
 
 

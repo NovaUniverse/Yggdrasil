@@ -47,6 +47,24 @@ public class TeamManager extends YggdrasilModule {
     }
 
     /**
+     * Checks whether the player with the given UUID is on a team.
+     * @param uuid player UUID
+     * @return true if the player is on a team, false otherwise
+     */
+    public boolean hasTeam(UUID uuid) {
+        return getPlayerTeam(uuid) != null;
+    }
+
+    /**
+     * Check whether the given player is on a team.
+     * @param player player to check
+     * @return true if the player is on a team, false otherwise
+     */
+    public boolean hasTeam(OfflinePlayer player) {
+        return getPlayerTeam(player) != null;
+    }
+
+    /**
      * Returns the team containing the player UUID, or {@code null} if the player is not on a team.
      *
      * @param uuid player UUID

@@ -4,6 +4,8 @@
 
 Yggdrasil always registers and enables this module, so other plugins can use its Java API without enabling YAML-based world setup. On first startup, Yggdrasil copies the bundled `multiverse.yml` into its plugin data folder. Set `enable-multiverse: true` to also provision the worlds declared there when the module starts; leave it false to use the API without automatic configured worlds. Invalid YAML bootstrap configuration does not disable the module.
 
+Relative template paths resolve from Paper's world-container directory (the server root in a standard setup), not from `plugins/Yggdrasil`. For example, `plugins/ValhallaLobby/maps/lobby.zip` resolves to that path under the server root. Absolute template paths are used as supplied.
+
 ## Java API
 
 Create a world with the fluent builder. Choose exactly one source (`fromSeed`, `random`, `blank`, or `fromTemplate`), configure options, and call `build()`:

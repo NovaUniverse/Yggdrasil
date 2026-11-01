@@ -56,22 +56,14 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         super("multiverse_manager");
     }
 
-    /**
-     * Returns an immutable snapshot of all worlds currently known to this manager.
-     *
-     * @return managed world handles in registration order
-     */
+    /** Returns an immutable snapshot of all worlds currently known to this manager. */
     public List<ManagedWorld> getManagedWorlds() {
         ensureMainThread();
         ensureEnabled();
         return List.copyOf(worlds.values());
     }
 
-    /**
-     * Returns the fallback player policy applied when a world has no per-world override.
-     *
-     * @return default player-unload policy
-     */
+    /** Returns the fallback player policy applied when a world has no per-world override. */
     public PlayerUnloadAction getDefaultPlayerUnloadAction() {
         ensureEnabled();
         return defaultPlayerUnloadAction;
@@ -182,7 +174,6 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         return unload(requireManagedWorld(name), save);
     }
 
-    /** Loads the optional multiverse configuration and validates its world definitions. */
     @Override
     public void onLoad() {
         definitions = List.of();
@@ -236,7 +227,6 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         }
     }
 
-    /** Loads configured managed worlds on the server thread when the module is enabled. */
     @Override
     public void onEnable() {
         ensureMainThread();
@@ -271,11 +261,7 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         }
     }
 
-    /**
-     * Unloads worlds owned by a plugin as that plugin is disabled.
-     *
-     * @param event plugin-disable event
-     */
+    /** Unloads worlds owned by a plugin as that plugin is disabled. */
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
         ensureMainThread();
@@ -449,7 +435,7 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
     }
 
     private void importTemplate(Path configuredTemplate, Path destination) {
-        Path source = pathFromConfig(getPlugin(), configuredTemplate);
+        Path source = pathFromConfig(configuredTemplate);
         if (!Files.exists(source, LinkOption.NOFOLLOW_LINKS)) {
             throw new IllegalArgumentException("World template does not exist: " + source);
         }
@@ -785,10 +771,10 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         return config.containsKey(key) ? config.get(key) : defaultValue;
     }
 
-    private static Path pathFromConfig(Plugin plugin, Path configuredPath) {
+    private static Path pathFromConfig(Path configuredPath) {
         return configuredPath.isAbsolute()
                 ? configuredPath.normalize()
-                : plugin.getDataFolder().toPath().resolve(configuredPath).normalize();
+                : Bukkit.getWorldContainer().toPath().resolve(configuredPath).normalize();
     }
 
     private Path managedNamespacePath(Plugin owner) {
@@ -852,45 +838,27 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
             this.name = name;
         }
 
-        /**
-         * Uses the supplied numeric seed for normal world generation.
-         *
-         * @param seed world-generation seed
-         * @return this builder
-         */
+        /** Uses the supplied numeric seed for normal world generation. */
         public WorldBuilder fromSeed(long seed) {
             selectSource(WorldSource.SEED);
             this.seed = seed;
             return this;
         }
 
-        /**
-         * Uses a numeric seed string or converts a seed phrase using Bukkit's string-seed hash behavior.
-         *
-         * @param seed numeric seed string or seed phrase
-         * @return this builder
-         */
+        /** Uses a numeric seed string or converts a seed phrase using Bukkit's string-seed hash behavior. */
         public WorldBuilder fromSeed(String seed) {
             selectSource(WorldSource.SEED);
             this.seed = parseSeed(seed, name);
             return this;
         }
 
-        /**
-         * Selects a random seed for normal world generation.
-         *
-         * @return this builder
-         */
+        /** Selects a random seed for normal world generation. */
         public WorldBuilder random() {
             selectSource(WorldSource.RANDOM);
             return this;
         }
 
-        /**
-         * Creates a void world with an empty chunk generator.
-         *
-         * @return this builder
-         */
+        /** Creates a void world with an empty chunk generator. */
         public WorldBuilder blank() {
             selectSource(WorldSource.BLANK);
             return this;
@@ -900,7 +868,6 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
          * Copies a dimension template from a folder or ZIP; the source is never linked or modified.
          *
          * @param template source folder or ZIP path
-         * @return this builder
          */
         public WorldBuilder fromTemplate(Path template) {
             selectSource(WorldSource.TEMPLATE);
@@ -908,67 +875,37 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
             return this;
         }
 
-        /**
-         * Sets whether this world's data is kept or removed when the manager shuts down.
-         *
-         * @param retention storage policy when the manager shuts down
-         * @return this builder
-         */
+        /** Sets whether this world's data is kept or removed when the manager shuts down. */
         public WorldBuilder withRetention(Retention retention) {
             this.retention = Objects.requireNonNull(retention, "retention");
             return this;
         }
 
-        /**
-         * Controls periodic world autosaving; it does not suppress explicit save-on-unload.
-         *
-         * @param autosave whether periodic saving is enabled
-         * @return this builder
-         */
+        /** Controls periodic world autosaving; it does not suppress explicit save-on-unload. */
         public WorldBuilder withAutosave(boolean autosave) {
             this.autosave = autosave;
             return this;
         }
 
-        /**
-         * Sets the Bukkit environment used when creating the world.
-         *
-         * @param environment dimension environment
-         * @return this builder
-         */
+        /** Sets the Bukkit environment used when creating the world. */
         public WorldBuilder withEnvironment(World.Environment environment) {
             this.environment = Objects.requireNonNull(environment, "environment");
             return this;
         }
 
-        /**
-         * Accepts a Paper WorldType name, optionally prefixed with {@code minecraft:}.
-         *
-         * @param preset world type name
-         * @return this builder
-         */
+        /** Accepts a Paper WorldType name, optionally prefixed with {@code minecraft:}. */
         public WorldBuilder withPreset(String preset) {
             this.preset = parsePreset(Objects.requireNonNull(preset, "preset"));
             return this;
         }
 
-        /**
-         * Sets Paper generator-settings JSON; Paper currently uses these settings for flat worlds.
-         *
-         * @param generatorSettings generator-settings JSON
-         * @return this builder
-         */
+        /** Sets Paper generator-settings JSON; Paper currently uses these settings for flat worlds. */
         public WorldBuilder withGeneratorSettings(String generatorSettings) {
             this.generatorSettings = Objects.requireNonNull(generatorSettings, "generatorSettings");
             return this;
         }
 
-        /**
-         * Sets the player handling policy for this world; when omitted, the manager fallback applies.
-         *
-         * @param action policy for players present when the world unloads
-         * @return this builder
-         */
+        /** Sets the player handling policy for this world; when omitted, the manager fallback applies. */
         public WorldBuilder withPlayerUnloadAction(PlayerUnloadAction action) {
             this.unloadPlayerAction = Objects.requireNonNull(action, "action");
             return this;
@@ -993,9 +930,6 @@ public final class MultiverseManager extends YggdrasilModule implements Listener
         /**
          * Validates options, loads existing storage for permanent worlds or replaces temporary storage on first
          * provisioning, and returns the managed handle.
-          *
-          * @return managed world handle
-          * @throws IllegalStateException if the configuration is invalid or no world source was selected
          */
         public ManagedWorld build() {
             if (source == null) {

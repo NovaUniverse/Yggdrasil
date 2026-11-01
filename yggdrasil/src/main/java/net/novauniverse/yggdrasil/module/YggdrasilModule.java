@@ -93,6 +93,20 @@ public abstract class YggdrasilModule {
         return Collections.unmodifiableSet(dependencies);
     }
 
+    /**
+     * Returns whether this registered module is fully enabled.
+     *
+     * @return {@code true} if this module is registered and enabled
+     */
+    public final boolean isEnabled() {
+        if (plugin == null) {
+            return false;
+        }
+        Yggdrasil yggdrasil = Yggdrasil.getInstance();
+        return yggdrasil != null
+                && yggdrasil.getModuleManager().isEnabled(getClass().asSubclass(YggdrasilModule.class));
+    }
+
     /** Enables this registered module and its dependencies through the module manager. */
     public final void enable() {
         Yggdrasil.getInstance().getModuleManager().enableModule(getClass().asSubclass(YggdrasilModule.class));

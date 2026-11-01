@@ -210,8 +210,11 @@ public final class LoggerManager implements Listener, AutoCloseable {
         LogLevel level = LogLevel.INFO;
         boolean foundPermission = false;
         for (LogLevel candidate : LogLevel.values()) {
-            if (candidate == LogLevel.NONE || !player.hasPermission(DEFAULT_PERMISSION_PREFIX
-                    + candidate.name().toLowerCase(Locale.ROOT))) {
+            if (candidate == LogLevel.NONE) {
+                continue;
+            }
+            String permission = DEFAULT_PERMISSION_PREFIX + candidate.name().toLowerCase(Locale.ROOT);
+            if (!player.isPermissionSet(permission) || !player.hasPermission(permission)) {
                 continue;
             }
             if (!foundPermission || candidate.ordinal() > level.ordinal()) {

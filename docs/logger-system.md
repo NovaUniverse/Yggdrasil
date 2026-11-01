@@ -57,7 +57,7 @@ Players and the console can change their threshold with:
 
 Use any `LogLevel` name, including `NONE`. A player's selection lasts for that online session and is removed when they log out. Setting a player's level to `NONE` disables their log output for the rest of that session. The console's selection is saved immediately to `plugins/Yggdrasil/logger.yml` and restored at startup. Yggdrasil creates this file with `level: INFO` when it does not exist.
 
-The command requires `yggdrasil.commands.yggdrasil.logger.level` (default: operators).
+The command requires `yggdrasil.command.yggdrasil.logger.level` (default: operators).
 
 ## Default player thresholds from permissions
 
@@ -72,7 +72,7 @@ yggdrasil.logger.default.debug
 yggdrasil.logger.default.trace
 ```
 
-They default to false. If a player has one or more of these permissions, the most verbose granted level is used as that player's default threshold. For example, `yggdrasil.logger.default.warning` enables warnings and more severe messages; if the player also has `yggdrasil.logger.default.trace`, the effective threshold is `TRACE` and all messages are shown. If no level permission is granted, the default is `INFO`. A runtime level selected with the command overrides this permission-based default until logout.
+They default to false. A level is enabled only when the permission is explicitly granted to the player (for example, through LuckPerms); operator status alone does not grant it. If a player has one or more of these permissions, the most verbose granted level is used as that player's default threshold. For example, `yggdrasil.logger.default.warning` enables warnings and more severe messages; if the player also has `yggdrasil.logger.default.trace`, the effective threshold is `TRACE` and all messages are shown. If no level permission is granted, the default is `INFO`. A runtime level selected with the command overrides this permission-based default until logout.
 
 ## Registering permissions dynamically
 

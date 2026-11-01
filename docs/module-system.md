@@ -64,11 +64,12 @@ manager.disableModule("exampleplugin:greeter");
 boolean running = manager.isEnabled("exampleplugin:greeter");
 GreeterModule greeter = manager.require(GreeterModule.class);
 var byKey = manager.require("exampleplugin:greeter");
+boolean greeterRunning = greeter.isEnabled();
 greeter.enable();
 greeter.disable();
 ```
 
-Registered module instances expose `enable()` and `disable()` convenience methods. They delegate to the module manager, preserving dependency enabling and dependent cleanup behavior.
+Registered module instances expose `isEnabled()`, `enable()`, and `disable()` convenience methods. `isEnabled()` returns `false` before registration or when the module is not fully enabled; during lifecycle transitions it returns `true` only once the module reaches the enabled state. The enable/disable methods delegate to the module manager, preserving dependency enabling and dependent cleanup behavior.
 
 `require(GreeterModule.class)` and `require("exampleplugin:greeter")` attempt to enable the registered module and its dependencies if it is not already enabled, then return its instance. Hook failures are logged and can be checked with `hasStartupFailed()`; they are not thrown by `require`. Calling `require` for an already-enabled module is a no-op. If the module has not been registered, `require` throws `IllegalStateException`; it does not register or load the module.
 
