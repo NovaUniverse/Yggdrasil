@@ -51,9 +51,12 @@ Implemented components:
 
 `GameManager` owns the current game, the map repository/picker, and the optional player populator. Call `loadGame(game)` to assign and load a game. `startGame()` returns whether the loaded game successfully reached its started state. The `/game start` command starts the lobby countdown if the GameLobby module is enabled; otherwise it starts the game directly. See [built-in commands](../built-in-commands.md#gameengine).
 
+When GameLobby is enabled, it fires `GameLobbyCountdownStartedEvent` after a countdown successfully starts; `getCountdownMilliseconds()` reports its configured duration. An interrupted countdown fires `GameLobbyCountdownStoppedEvent`, while a completed countdown fires `GameLobbyCountdownFinishedEvent` immediately before GameLobby triggers the game start. A countdown that cannot start does not fire the started event, and stopping an inactive countdown does not fire the stopped event.
+
 `GameMap` requires `MultiverseManager`. Before starting, it asks the configured `MapPicker` for a map, verifies its template, creates a temporary managed world, and instantiates each map module configured on that map. The game-map world is available from `GameMap.getWorld()` after the map has loaded.
 
 For JSON map metadata and built-in map-module configuration, see [Map modules](map-modules/README.md).
+
 
 
 

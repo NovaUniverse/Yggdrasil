@@ -58,9 +58,9 @@ public class SpawnCagesMapModule extends MapModule {
 
         timer = new Timer(this.getGame().getPlugin(), 1000L * countdown, TimeMode.Milliseconds);
         timer.addRepeatingHook(1000L, () -> {
-            int secondsLeft = (int) (timer.getTimeLeft() / 1000L);
-            if (secondsLeft > 0) {
-                showCountdown(secondsLeft);
+            int secondsLeft = (int) Math.floor((double) timer.getTimeLeft() / 1000L);
+            if (secondsLeft >= 0) {
+                showCountdown(secondsLeft + 1);
                 playSound(COUNTDOWN_SOUND);
             }
         });

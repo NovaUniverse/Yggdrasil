@@ -94,4 +94,14 @@ public class TeamManager extends YggdrasilModule {
     public List<AbstractTeam> getTeamsWithOnlineMembers() {
         return getTeams().stream().filter(AbstractTeam::hasOnlineMembers).toList();
     }
+
+    public boolean isInSameTeam(UUID player1, UUID player2) {
+        AbstractTeam team1 = getPlayerTeam(player1);
+        AbstractTeam team2 = getPlayerTeam(player2);
+        return team1 != null && team1.equals(team2);
+    }
+
+    public boolean isInSameTeam(OfflinePlayer player1, OfflinePlayer player2) {
+        return isInSameTeam(player1.getUniqueId(), player2.getUniqueId());
+    }
 }

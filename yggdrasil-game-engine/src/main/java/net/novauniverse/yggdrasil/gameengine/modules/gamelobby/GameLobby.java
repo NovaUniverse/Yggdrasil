@@ -15,6 +15,9 @@ import net.novauniverse.yggdrasil.Yggdrasil;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.GameManager;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.map.GameLobbyMap;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.map.GameLobbyMapPicker;
+import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.events.GameLobbyCountdownFinishedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.events.GameLobbyCountdownStartedEvent;
+import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.events.GameLobbyCountdownStoppedEvent;
 import net.novauniverse.yggdrasil.module.YggdrasilModule;
 import net.novauniverse.yggdrasil.module.modules.multiverse.ManagedWorld;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
@@ -85,6 +88,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         this.countdown = new Timer(getPlugin(), 60 * 1000, TimeMode.Milliseconds);
         this.countdown.setCallback(() -> {
             this.clearBossBar();
+            Bukkit.getPluginManager().callEvent(new GameLobbyCountdownFinishedEvent());
             this.gameManager.startGame();
         });
 
@@ -287,7 +291,7 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         Task.tryStop(lobbyTasks);
 
         if (this.countdown != null) {
-            this.countdown.stop();
+            this.stopCountdown();
             this.countdown = null;
         }
         this.clearBossBar();
@@ -342,17 +346,17 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
             Bukkit.getServer().broadcast(Component.text("Game starting in ", NamedTextColor.GOLD)
                     .append(Component.text(timeSeconds + " seconds!", NamedTextColor.YELLOW)
                             .decorate(TextDecoration.BOLD)));
+            Bukkit.getPluginManager().callEvent(new GameLobbyCountdownStartedEvent(this.countdown.getTime()));
         }
     }
 
     /** Stops the lobby countdown and removes its boss bar from all viewers. */
     public void stopCountdown() {
-        if (this.countdown != null) {
-            this.countdown.stop();
+        if (this.countdown != null && this.countdown.stop()) {
+            Bukkit.getPluginManager().callEvent(new GameLobbyCountdownStoppedEvent());
         }
 
         this.clearBossBar();
-        // Placeholder for now
     }
 
     /**
