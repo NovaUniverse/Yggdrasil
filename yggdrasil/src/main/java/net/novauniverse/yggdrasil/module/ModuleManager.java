@@ -17,14 +17,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Enumeration;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.logging.Level;
@@ -263,6 +256,70 @@ public final class ModuleManager implements Listener, AutoCloseable {
     public synchronized boolean isEnabled(String namespacedKey) {
         ModuleEntry entry = findEntry(namespacedKey);
         return entry != null && entry.state == State.ENABLED;
+    }
+
+    /**
+     * Returns a registered module by class as an optional.
+     *
+     * @param moduleClass module implementation class
+     * @param <T> module type
+     * @return optional containing the module if registered
+     */
+    public synchronized <T extends YggdrasilModule> Optional<T> optional(Class<T> moduleClass) {
+        return Optional.ofNullable(getModule(moduleClass));
+    }
+
+    /**
+     * Returns a registered module by namespaced key as an optional.
+     *
+     * @param namespacedKey registered module key
+     * @return optional containing the module if registered
+     */
+    public synchronized Optional<YggdrasilModule> optional(String namespacedKey) {
+        return Optional.ofNullable(getModule(namespacedKey));
+    }
+
+    /**
+     * Returns a module by class as an optional only if it is enabled.
+     *
+     * @param moduleClass module implementation class
+     * @param <T> module type
+     * @return optional containing the module if enabled
+     */
+    public synchronized <T extends YggdrasilModule> Optional<T> enabledOptional(Class<T> moduleClass) {
+        return Optional.ofNullable(getModuleIfEnabled(moduleClass));
+    }
+
+    /**
+     * Returns a module by namespaced key as an optional only if it is enabled.
+     *
+     * @param namespacedKey registered module key
+     * @return optional containing the module if enabled
+     */
+    public synchronized Optional<YggdrasilModule> enabledOptional(String namespacedKey) {
+        return Optional.ofNullable(getModuleIfEnabled(namespacedKey));
+    }
+
+    /**
+     * Returns a module by class only if it is enabled.
+     *
+     * @param moduleClass module implementation class
+     * @param <T> module type
+     * @return the module, or {@code null} if absent or not enabled
+     */
+    public synchronized <T extends YggdrasilModule> T getModuleIfEnabled(Class<T> moduleClass) {
+        return isEnabled(moduleClass) ? getModule(moduleClass) : null;
+    }
+
+    /**
+     * Returns a module by namespaced key only if it is enabled.
+     *
+     * @param namespacedKey registered module key
+     * @return the module, or {@code null} if absent or not enabled
+     */
+    public synchronized YggdrasilModule getModuleIfEnabled(String namespacedKey) {
+        ModuleEntry entry = findEntry(namespacedKey);
+        return entry != null && entry.state == State.ENABLED ? entry.module : null;
     }
 
     /**
