@@ -9,6 +9,7 @@ import net.novauniverse.yggdrasil.module.ModuleManager;
 import net.novauniverse.yggdrasil.module.modules.customitems.CustomItemManager;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
 import net.novauniverse.yggdrasil.module.modules.cooldown.CooldownManager;
+import net.novauniverse.yggdrasil.module.modules.scoreboard.ScoreboardManagerModule;
 import net.novauniverse.yggdrasil.module.modules.team.TeamManager;
 import net.novauniverse.yggdrasil.nms.NmsMapper;
 import org.bukkit.Bukkit;
