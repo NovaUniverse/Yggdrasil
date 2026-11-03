@@ -244,6 +244,7 @@ public final class Yggdrasil extends JavaPlugin {
 
         moduleManager.registerModule(this, CooldownManager.class);
         moduleManager.registerModule(this, TeamManager.class);
+        moduleManager.registerModule(this, ScoreboardManagerModule.class);
         moduleManager.registerModule(this, CustomItemManager.class, true);
 
         Path multiverseConfig = getDataFolder().toPath().resolve("multiverse.yml");
