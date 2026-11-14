@@ -14,13 +14,14 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.co
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
 import net.novauniverse.yggdrasil.task.TimeMode;
 import net.novauniverse.yggdrasil.task.Timer;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -30,7 +31,7 @@ import java.util.Map;
  * Builds temporary barrier cages around configured spawn areas and opens them after a countdown.
  * Requires {@link SpawnLocationMapModule} to provide at least one spawn and its interior size.
  */
-public class SpawnCagesMapModule extends MapModule {
+public class SpawnCagesMapModule extends MapModule implements Listener {
     private static final Sound COUNTDOWN_SOUND = Sound.sound(
             Key.key("block.note_block.pling"), Sound.Source.BLOCK, 1.0F, 1.0F);
     private static final Sound GO_SOUND = Sound.sound(
@@ -38,6 +39,7 @@ public class SpawnCagesMapModule extends MapModule {
     private final int countdown;
     private final Timer timer;
     private final Map<BlockPosition, BlockData> originalBlocks = new LinkedHashMap<>();
+    private boolean active = false;
 
     /**
      * Creates the module from its map configuration.
@@ -73,6 +75,7 @@ public class SpawnCagesMapModule extends MapModule {
     }
 
     private void setCageState(boolean state) {
+        active = state;
         if (!state) {
             restoreOriginalBlocks();
             return;
@@ -229,5 +232,20 @@ public class SpawnCagesMapModule extends MapModule {
      */
     public int getTimeLeft() {
         return (int) timer.getTimeLeft() / 1000;
+    }
+
+    // Prevent breaking blocks while the cages are active, except for players in creative mode.
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onPlayerBreakBlock(BlockBreakEvent event) {
+        if(!active || event.getPlayer().getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+
+        World mapWorld = getGame().getGameComponentOptional(GameMap.class).map(GameMap::getWorld).orElse(null);
+        if(mapWorld != null && event.getBlock().getWorld().getUID() != mapWorld.getUID()) {
+            return;
+        }
+
+        event.setCancelled(true);
     }
 }
