@@ -3,6 +3,7 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.c
 import com.google.gson.JsonObject;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 import net.novauniverse.yggdrasil.utils.LocationData;
 
 /**
@@ -22,11 +23,7 @@ public class SpectatorLocationMapModule extends MapModule {
     public SpectatorLocationMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
 
-        if(!configuration.has("location") || !configuration.get("location").isJsonObject()) {
-            throw new IllegalArgumentException("SpectatorLocation module requires a 'location' object in its configuration.");
-        }
-
-        this.location = LocationData.fromJsonObject(configuration.getAsJsonObject("location"));
+        this.location = LocationData.fromJsonObject(JsonUtils.requiredObject(configuration, "location"));
     }
 
     /**

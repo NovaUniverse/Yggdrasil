@@ -10,6 +10,7 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.co
 import net.novauniverse.yggdrasil.task.DelayedRunner;
 import net.novauniverse.yggdrasil.task.TimeMode;
 import net.novauniverse.yggdrasil.task.Timer;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,21 +42,16 @@ public class GracePeriodMapModule extends MapModule implements Listener {
     public GracePeriodMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
 
-        if(!configuration.has("grace_period_seconds") || !configuration.get("grace_period_seconds").isJsonPrimitive()) {
-            throw new IllegalArgumentException("GracePeriod module requires a 'grace_period_seconds' integer in its configuration.");
-        }
-        this.gracePeriodSeconds = configuration.get("grace_period_seconds").getAsInt();
+        this.gracePeriodSeconds = JsonUtils.requiredInt(configuration, "grace_period_seconds");
         if(this.gracePeriodSeconds < 1) {
             throw new IllegalArgumentException("GracePeriod module requires 'grace_period_seconds' to be a positive integer.");
         }
 
         // Optional warnings array, default empty
-        if(configuration.has("warnings") && configuration.get("warnings").isJsonArray()) {
-            configuration.getAsJsonArray("warnings").forEach(element -> {
-                if(!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-                    throw new IllegalArgumentException("Each warning must be an integer.");
-                }
-                int warning = element.getAsInt();
+        var warningValues = JsonUtils.optionalArray(configuration, "warnings");
+        if(warningValues != null) {
+            warningValues.forEach(element -> {
+                int warning = JsonUtils.requiredInt(element, "warnings[]");
                 if(warning < 1 || warning >= this.gracePeriodSeconds) {
                     throw new IllegalArgumentException("Warning must be a positive integer less than grace_period_seconds.");
                 }

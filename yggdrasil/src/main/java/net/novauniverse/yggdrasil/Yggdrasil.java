@@ -7,6 +7,7 @@ import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.module.ModuleManager;
 import net.novauniverse.yggdrasil.module.modules.customitems.CustomItemManager;
+import net.novauniverse.yggdrasil.module.modules.loottable.LootTableManager;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
 import net.novauniverse.yggdrasil.module.modules.cooldown.CooldownManager;
 import net.novauniverse.yggdrasil.module.modules.scoreboard.ScoreboardManagerModule;
@@ -245,6 +246,7 @@ public final class Yggdrasil extends JavaPlugin {
         moduleManager.registerModule(this, CooldownManager.class);
         moduleManager.registerModule(this, TeamManager.class);
         moduleManager.registerModule(this, ScoreboardManagerModule.class);
+        moduleManager.registerModule(this, LootTableManager.class, true);
         moduleManager.registerModule(this, CustomItemManager.class, true);
 
         Path multiverseConfig = getDataFolder().toPath().resolve("multiverse.yml");

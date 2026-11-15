@@ -3,6 +3,7 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.c
 import com.google.gson.JsonObject;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 import net.novauniverse.yggdrasil.utils.LocationData;
 import org.bukkit.DyeColor;
 import org.jspecify.annotations.Nullable;
@@ -28,17 +29,12 @@ public class SpawnLocationMapModule extends MapModule {
     public SpawnLocationMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
         // Required: list locations, each with a location and optional color
-        if(!configuration.has("locations") || !configuration.get("locations").isJsonArray()) {
-            throw new IllegalArgumentException("SpawnLocations module requires a 'locations' array in its configuration.");
-        }
-        configuration.getAsJsonArray("locations").forEach(element -> {
-            if(!element.isJsonObject()) {
-                throw new IllegalArgumentException("Each spawn location must be a JSON object.");
-            }
-            LocationData location = LocationData.fromJsonObject(element.getAsJsonObject());
+        JsonUtils.requiredArray(configuration, "locations").forEach(element -> {
+            JsonObject spawnJson = JsonUtils.requiredObject(element, "locations[]");
+            LocationData location = LocationData.fromJsonObject(spawnJson);
             DyeColor color = null;
-            if(element.getAsJsonObject().has("color")) {
-                String colorString = element.getAsJsonObject().get("color").getAsString();
+            String colorString = JsonUtils.optionalString(spawnJson, "color");
+            if(colorString != null) {
                 try {
                     color = DyeColor.valueOf(colorString.toUpperCase());
                 } catch (IllegalArgumentException e) {
@@ -50,10 +46,11 @@ public class SpawnLocationMapModule extends MapModule {
         });
 
         // Optional: boolean one_per_team, default false
-        this.onePerTeam = configuration.has("one_per_team") && configuration.get("one_per_team").getAsBoolean();
+        this.onePerTeam = Boolean.TRUE.equals(JsonUtils.optionalBoolean(configuration, "one_per_team"));
 
         // Optional: int size, default 1, represent total width of spawn area, used for cages
-        this.size = configuration.has("size") ? configuration.get("size").getAsInt() : 1;
+        Integer configuredSize = JsonUtils.optionalInt(configuration, "size");
+        this.size = configuredSize == null ? 1 : configuredSize;
     }
 
     /**

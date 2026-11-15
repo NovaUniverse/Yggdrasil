@@ -10,6 +10,8 @@ import net.novauniverse.yggdrasil.logging.LogLevel;
 import net.novauniverse.yggdrasil.logging.LoggerManager;
 import net.novauniverse.yggdrasil.module.ModuleManager;
 import net.novauniverse.yggdrasil.module.YggdrasilModule;
+import net.novauniverse.yggdrasil.module.modules.loottable.LootTableManager;
+import net.novauniverse.yggdrasil.module.modules.loottable.wrapper.WrappedLootTable;
 import net.novauniverse.yggdrasil.module.modules.multiverse.ManagedWorld;
 import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
 import org.bukkit.Bukkit;
@@ -18,6 +20,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.WorldInfo;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.permissions.PermissionDefault;
 
 import java.io.IOException;
@@ -448,6 +451,92 @@ public final class YggdrasilCommand {
                 .filter(this::isEnabled)
                 .map(module -> module.getKey().toString())
                 .toList();
+    }
+
+    @Subcommand(value = "loottable list", permission = "yggdrasil.command.yggdrasil.loottable.list",
+            description = "List loaded loot tables", permissionDescription = "List loaded loot tables",
+            permissionDefault = PermissionDefault.OP)
+    public void listLootTables(CommandSender sender, String[] args) {
+        if (args.length != 0) {
+            sender.sendMessage(Component.text("Usage: /yggdrasil loottable list", NamedTextColor.YELLOW));
+            return;
+        }
+        LootTableManager lootTableManager = getLootTableManager(sender);
+        if (lootTableManager == null) {
+            return;
+        }
+        List<WrappedLootTable> lootTables = lootTableManager.getLootTables().stream()
+                .sorted(Comparator.comparing(WrappedLootTable::getName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(table -> table.getOwner().getName(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        if (lootTables.isEmpty()) {
+            sender.sendMessage(Component.text("No loot tables are loaded.", NamedTextColor.YELLOW));
+            return;
+        }
+        sender.sendMessage(Component.text("Loaded loot tables (" + lootTables.size() + "):", NamedTextColor.GOLD));
+        for (WrappedLootTable lootTable : lootTables) {
+            sender.sendMessage(Component.text(" - " + lootTable.getName(), NamedTextColor.GRAY)
+                    .append(Component.text(" (" + lootTable.getOwner().getName() + ")", NamedTextColor.DARK_GRAY)));
+        }
+    }
+
+    @Subcommand(value = "loottable test", permission = "yggdrasil.command.yggdrasil.loottable.test",
+            description = "Replace a player's inventory with generated loot-table contents",
+            permissionDescription = "Test a loaded loot table", permissionDefault = PermissionDefault.OP)
+    public void testLootTable(CommandSender sender, String[] args) {
+        if (args.length != 1) {
+            sender.sendMessage(Component.text("Usage: /yggdrasil loottable test <id>", NamedTextColor.YELLOW));
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text("This command can only be used by a player.", NamedTextColor.RED));
+            return;
+        }
+        LootTableManager lootTableManager = getLootTableManager(sender);
+        if (lootTableManager == null) {
+            return;
+        }
+        WrappedLootTable lootTable = lootTableManager.getLootTable(args[0]);
+        if (lootTable == null) {
+            sender.sendMessage(Component.text("No loot table is loaded with id '" + args[0] + "'.",
+                    NamedTextColor.RED));
+            return;
+        }
+
+        List<ItemStack> generatedLoot;
+        try {
+            generatedLoot = lootTable.generate(player);
+        } catch (RuntimeException exception) {
+            sender.sendMessage(Component.text("Could not generate loot from '" + lootTable.getName() + "': "
+                    + exception.getMessage(), NamedTextColor.RED));
+            plugin.getLogger().warning("Loot table test failed for '" + lootTable.getName() + "': " + exception);
+            return;
+        }
+
+        player.getInventory().clear();
+        var overflow = player.getInventory().addItem(generatedLoot.toArray(ItemStack[]::new));
+        overflow.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+        sender.sendMessage(Component.text("Replaced your inventory with loot from '" + lootTable.getName() + "'.",
+                NamedTextColor.GREEN));
+        if (!overflow.isEmpty()) {
+            sender.sendMessage(Component.text("Items that did not fit were dropped at your location.",
+                    NamedTextColor.YELLOW));
+        }
+    }
+
+    @TabComplete(value = "loottable test", argument = 0)
+    public List<String> completeLootTables(CommandSender sender, String[] args) {
+        LootTableManager lootTableManager = moduleManager.getModule(LootTableManager.class);
+        return lootTableManager == null ? List.of()
+                : lootTableManager.getLootTables().stream().map(WrappedLootTable::getName).distinct().toList();
+    }
+
+    private LootTableManager getLootTableManager(CommandSender sender) {
+        LootTableManager lootTableManager = moduleManager.getModule(LootTableManager.class);
+        if (lootTableManager == null) {
+            sender.sendMessage(Component.text("The loot-table manager is unavailable.", NamedTextColor.RED));
+        }
+        return lootTableManager;
     }
 
     private boolean isEnabled(YggdrasilModule module) {

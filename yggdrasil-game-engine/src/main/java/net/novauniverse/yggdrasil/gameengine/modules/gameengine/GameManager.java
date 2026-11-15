@@ -2,10 +2,7 @@ package net.novauniverse.yggdrasil.gameengine.modules.gameengine;
 
 import com.google.gson.JsonObject;
 import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.GracePeriodMapModule;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpawnCagesMapModule;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpawnLocationMapModule;
-import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.SpectatorLocationMapModule;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.modules.*;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.MapRepository;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.mappicker.MapPicker;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.map.mappicker.RandomMapPicker;
@@ -55,6 +52,7 @@ public class GameManager extends YggdrasilModule implements Listener {
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spectator_location", SpectatorLocationMapModule.class);
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.grace_period", GracePeriodMapModule.class);
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spawn_cages", SpawnCagesMapModule.class);
+        this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.chest_loot", ChestLootMapModule.class);
     }
 
     /**

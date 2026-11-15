@@ -5,10 +5,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.novauniverse.yggdrasil.Yggdrasil;
 import net.novauniverse.yggdrasil.command.Command;
 import net.novauniverse.yggdrasil.command.Subcommand;
+import net.novauniverse.yggdrasil.command.TabComplete;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.GameManager;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.trigger.TimeTrigger;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.trigger.Trigger;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.GameLobby;
 import net.novauniverse.yggdrasil.module.ModuleManager;
+import net.novauniverse.yggdrasil.task.TimeMode;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -16,6 +20,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.permissions.PermissionDefault;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /** Administrative commands for controlling the active game. */
@@ -265,6 +271,165 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Respawned " + target.getName() + " in the game.", NamedTextColor.GREEN));
 	}
 
+	@Subcommand(
+			value = "trigger list",
+			permission = "yggdrasil.gameengine.command.game.trigger.list",
+			permissionDescription = "List triggers registered to the game",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void listTriggers(CommandSender sender, String[] args) {
+		if (args.length != 0) {
+			sender.sendMessage(Component.text("Usage: /game trigger list", NamedTextColor.YELLOW));
+			return;
+		}
+		GameManager manager = getEnabledGameManager(sender);
+		if (manager == null) {
+			return;
+		}
+		Game game = getLoadedGame(sender, manager);
+		if (game == null) {
+			return;
+		}
+		sender.sendMessage(Component.text("━━━ Game Triggers ━━━", NamedTextColor.GOLD));
+		if (game.getTriggers().isEmpty()) {
+			sender.sendMessage(Component.text("No triggers are registered.", NamedTextColor.GRAY));
+			return;
+		}
+		for (Trigger trigger : game.getTriggers()) {
+			boolean paused = trigger instanceof TimeTrigger timeTrigger && timeTrigger.isPaused();
+			boolean running = trigger.isRunning();
+			String status = paused ? "paused" : running ? "running" : "stopped";
+			NamedTextColor statusColor = paused ? NamedTextColor.GOLD
+					: running ? NamedTextColor.GREEN : NamedTextColor.RED;
+			Component details = Component.text("• ", NamedTextColor.DARK_GRAY)
+					.append(Component.text(trigger.getId(), NamedTextColor.AQUA))
+					.append(Component.text(" — ", NamedTextColor.DARK_GRAY))
+					.append(Component.text(trigger.getClass().getSimpleName(), NamedTextColor.LIGHT_PURPLE))
+					.append(Component.text(" — ", NamedTextColor.DARK_GRAY))
+					.append(Component.text(status, statusColor))
+					.append(Component.text(" — count: ", NamedTextColor.GRAY))
+					.append(Component.text(trigger.getTriggerCount(), NamedTextColor.YELLOW));
+			if (trigger instanceof TimeTrigger timeTrigger) {
+				String timeLeft = timeTrigger.getTimeMode() == TimeMode.Ticks
+						? timeTrigger.getTimeLeft() + " ticks"
+						: String.format(Locale.ROOT, "%.1f seconds", timeTrigger.getTimeLeft() / 1000.0);
+				details = details.append(Component.text(" — time left: ", NamedTextColor.GRAY))
+						.append(Component.text(timeLeft, NamedTextColor.AQUA));
+			}
+			sender.sendMessage(details);
+		}
+	}
+
+	@Subcommand(
+			value = "trigger trigger",
+			permission = "yggdrasil.gameengine.command.game.trigger.trigger",
+			permissionDescription = "Manually fire a game trigger",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void trigger(CommandSender sender, String[] args) {
+		Trigger trigger = getRequestedTrigger(sender, args, "trigger trigger");
+		if (trigger == null) {
+			return;
+		}
+		if (!trigger.trigger()) {
+			sender.sendMessage(Component.text("That trigger is stopped.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Triggered '" + trigger.getId() + "'.", NamedTextColor.GREEN));
+	}
+
+	@Subcommand(
+			value = "trigger stop",
+			permission = "yggdrasil.gameengine.command.game.trigger.stop",
+			permissionDescription = "Stop a game trigger",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void stopTrigger(CommandSender sender, String[] args) {
+		Trigger trigger = getRequestedTrigger(sender, args, "trigger stop");
+		if (trigger == null) {
+			return;
+		}
+		if (!trigger.stop()) {
+			sender.sendMessage(Component.text("That trigger is already stopped.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Stopped trigger '" + trigger.getId() + "'.", NamedTextColor.GREEN));
+	}
+
+	@Subcommand(
+			value = "trigger start",
+			permission = "yggdrasil.gameengine.command.game.trigger.start",
+			permissionDescription = "Start a game trigger",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void startTrigger(CommandSender sender, String[] args) {
+		Trigger trigger = getRequestedTrigger(sender, args, "trigger start");
+		if (trigger == null) {
+			return;
+		}
+		if (!trigger.start()) {
+			sender.sendMessage(Component.text("That trigger is already running.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Started trigger '" + trigger.getId() + "'.", NamedTextColor.GREEN));
+	}
+
+	@Subcommand(
+			value = "trigger pause",
+			permission = "yggdrasil.gameengine.command.game.trigger.pause",
+			permissionDescription = "Pause a timed game trigger",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void pauseTrigger(CommandSender sender, String[] args) {
+		TimeTrigger trigger = getRequestedTimeTrigger(sender, args, "trigger pause");
+		if (trigger == null) {
+			return;
+		}
+		if (!trigger.pause()) {
+			sender.sendMessage(Component.text("That trigger is not running.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Paused trigger '" + trigger.getId() + "'.", NamedTextColor.GREEN));
+	}
+
+	@Subcommand(
+			value = "trigger resume",
+			permission = "yggdrasil.gameengine.command.game.trigger.resume",
+			permissionDescription = "Resume a paused timed game trigger",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void resumeTrigger(CommandSender sender, String[] args) {
+		TimeTrigger trigger = getRequestedTimeTrigger(sender, args, "trigger resume");
+		if (trigger == null) {
+			return;
+		}
+		if (!trigger.resume()) {
+			sender.sendMessage(Component.text("That trigger is not paused.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Resumed trigger '" + trigger.getId() + "'.", NamedTextColor.GREEN));
+	}
+
+	@TabComplete(value = "trigger trigger", argument = 0)
+	@TabComplete(value = "trigger start", argument = 0)
+	@TabComplete(value = "trigger stop", argument = 0)
+	public List<String> completeTriggers(CommandSender sender, String[] args) {
+		Game game = getLoadedGameForCompletion();
+		return game == null ? List.of()
+				: game.getTriggers().stream().map(Trigger::getId).toList();
+	}
+
+	@TabComplete(value = "trigger pause", argument = 0)
+	@TabComplete(value = "trigger resume", argument = 0)
+	public List<String> completeTimeTriggers(CommandSender sender, String[] args) {
+		Game game = getLoadedGameForCompletion();
+		return game == null ? List.of()
+				: game.getTriggers().stream()
+						.filter(TimeTrigger.class::isInstance)
+						.map(Trigger::getId)
+						.toList();
+	}
+
 	private static boolean requireNoArguments(CommandSender sender, String[] args) {
 		if (args.length == 0) {
 			return true;
@@ -301,6 +466,20 @@ public final class GameCommand {
 		return game;
 	}
 
+	private static Game getLoadedGameForCompletion() {
+		Yggdrasil yggdrasil = Yggdrasil.getInstance();
+		if (yggdrasil == null) {
+			return null;
+		}
+		ModuleManager moduleManager = yggdrasil.getModuleManager();
+		GameManager manager = moduleManager.getModule(GameManager.class);
+		if (manager == null || !moduleManager.isEnabled(GameManager.class)) {
+			return null;
+		}
+		Game game = manager.getGame();
+		return game != null && game.isLoaded() ? game : null;
+	}
+
 	private static Game getRunningGame(CommandSender sender) {
 		GameManager manager = getEnabledGameManager(sender);
 		if (manager == null) {
@@ -315,6 +494,39 @@ public final class GameCommand {
 			return null;
 		}
 		return game;
+	}
+
+	private static Trigger getRequestedTrigger(CommandSender sender, String[] args, String usage) {
+		if (args.length != 1) {
+			sender.sendMessage(Component.text("Usage: /game " + usage + " <id>", NamedTextColor.YELLOW));
+			return null;
+		}
+		GameManager manager = getEnabledGameManager(sender);
+		if (manager == null) {
+			return null;
+		}
+		Game game = getLoadedGame(sender, manager);
+		if (game == null) {
+			return null;
+		}
+		Trigger trigger = game.getTrigger(args[0]);
+		if (trigger == null) {
+			sender.sendMessage(Component.text("No trigger is registered with id '" + args[0] + "'.",
+					NamedTextColor.RED));
+		}
+		return trigger;
+	}
+
+	private static TimeTrigger getRequestedTimeTrigger(CommandSender sender, String[] args, String usage) {
+		Trigger trigger = getRequestedTrigger(sender, args, usage);
+		if (trigger == null) {
+			return null;
+		}
+		if (!(trigger instanceof TimeTrigger timeTrigger)) {
+			sender.sendMessage(Component.text("That trigger does not use a timer.", NamedTextColor.RED));
+			return null;
+		}
+		return timeTrigger;
 	}
 
 	private static OfflinePlayer resolveOfflinePlayer(CommandSender sender, String input) {
@@ -344,9 +556,3 @@ public final class GameCommand {
 				.append(Component.text(value, NamedTextColor.AQUA));
 	}
 }
-
-
-
-
-
-

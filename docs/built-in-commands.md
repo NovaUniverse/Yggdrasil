@@ -13,6 +13,11 @@ This section documents commands provided by Yggdrasil core. Unless stated otherw
 
 - `/yggdrasil logger set <LEVEL>` sets the executing player's temporary log threshold, or changes the console threshold when run from the server console. Valid levels are `NONE`, `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG`, and `TRACE`. Permission: `yggdrasil.command.yggdrasil.logger.level`.
 
+### Loot tables
+
+- `/yggdrasil loottable list` lists loaded loot tables and their owning plugins. Permission: `yggdrasil.command.yggdrasil.loottable.list`.
+- `/yggdrasil loottable test <id>` generates the selected table for the executing player, replaces their inventory with the generated loot, and drops/reports any items that do not fit. Player-only. Permission: `yggdrasil.command.yggdrasil.loottable.test`.
+
 ### Modules
 
 - `/yggdrasil module list` lists registered modules and whether they are enabled.
@@ -37,6 +42,10 @@ Each command requires an enabled game manager and a successfully loaded game.
 - `/game stop` ends a running game with reason `Force ended`.
 - `/game eliminate <player|uuid>` removes a participant from the running game without a killer UUID. The player name must be online or cached; a UUID can identify any participant.
 - `/game respawnplayer <player>` prepares an online player, teleports them to the executing player's location, and adds them to the running game. The executor must be a player, and the target must not already be in the game.
+- `/game trigger list` lists registered triggers, their state, and their trigger counts.
+- `/game trigger trigger <id>` manually fires a trigger.
+- `/game trigger start <id>` and `/game trigger stop <id>` start or stop a trigger.
+- `/game trigger pause <id>` and `/game trigger resume <id>` pause or resume a timed trigger.
 
 Permissions:
 
@@ -46,6 +55,12 @@ Permissions:
 - `yggdrasil.gameengine.command.game.stop`
 - `yggdrasil.gameengine.command.game.eliminate`
 - `yggdrasil.gameengine.command.game.respawnplayer`
+- `yggdrasil.gameengine.command.game.trigger.list`
+- `yggdrasil.gameengine.command.game.trigger.trigger`
+- `yggdrasil.gameengine.command.game.trigger.start`
+- `yggdrasil.gameengine.command.game.trigger.stop`
+- `yggdrasil.gameengine.command.game.trigger.pause`
+- `yggdrasil.gameengine.command.game.trigger.resume`
 
 Each permission defaults to `OP`.
 
@@ -72,7 +87,4 @@ All `/team` routes use permission `yggdrasil.sdk.team`, which defaults to `OP`.
 The JSON is formatted with four-space indentation and written to the **server host's** system clipboard. This requires a usable system clipboard on the machine running the server; headless servers may not provide one.
 
 All `/devkit` routes use permission `yggdrasil.sdk.devkit`, which defaults to `OP`.
-
-
-
 

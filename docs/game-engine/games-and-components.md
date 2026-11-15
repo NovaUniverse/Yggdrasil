@@ -29,6 +29,22 @@ A component class must have a constructor that accepts the owning game type expe
 
 Bukkit/Paper world and player operations must run on the server thread. Game event listeners are unregistered synchronously during `end()`; an event dispatch already in progress may still finish its current handler snapshot.
 
+### Triggers
+
+Register uniquely identified triggers on a game with `addTrigger`. A trigger's callback runs when manually triggered; additional callbacks can be added with `addCallback`. `TimerTrigger` fires once after its duration and then stops, while `RepeatingTrigger` fires at each interval until stopped. Their durations can use `TimeMode.Ticks` or `TimeMode.Milliseconds`.
+
+```java
+game.addTrigger(new Trigger("announce", () -> announceEvent()));
+game.addTrigger(new TimerTrigger("round-start", plugin, 5_000L, TimeMode.Milliseconds,
+        () -> startRound()));
+game.addTrigger(new RepeatingTrigger("update", plugin, 20L, TimeMode.Ticks,
+        () -> updateGame()));
+```
+
+Triggers expose `trigger()`, `start()`, `stop()`, `isRunning()`, and `getTriggerCount()`. Timed triggers additionally expose `getTimeLeft()`, `getTimeMode()`, `getInitialTime()`, `setTime(time)`, `pause()`, `resume()`, and `isPaused()`. Changing the time of a running trigger restarts its countdown at the new duration; changing a paused trigger updates its duration while keeping it paused. Starting a timed trigger starts from its configured duration; stopping cancels it. Pausing and resuming only succeed for a running or paused trigger, respectively. A manual `trigger()` on a `TimerTrigger` fires its callbacks and stops it before they run, so a callback can restart it; manually firing a running `RepeatingTrigger` resets its next interval.
+
+Use `game.getTrigger(id)` and `game.getTriggers()` to look up registered triggers. IDs are case-insensitive. The administrative commands are `/game trigger list`, `/game trigger trigger <id>`, `/game trigger start <id>`, `/game trigger stop <id>`, `/game trigger pause <id>`, and `/game trigger resume <id>`.
+
 ### Players and events
 
 Games store participating player UUIDs. Use `addPlayer` and `removePlayer` to update membership; these operations invoke the game's protected hooks, fire `GamePlayerAddedEvent` or `GamePlayerRemovedEvent`, and notify components. `removePlayer` accepts an optional killer UUID, which is propagated to the removal hook and event. `GamePlayerRemovedEvent.getPlacement()` is the number of players remaining after removal plus one. In team games, removing the last remaining game participant from a team also fires `GameTeamRemovedEvent` after the player event; its placement is the number of other teams still represented by game participants plus one. Adding/removing players directly from the mutable list returned by `getPlayers()` bypasses those notifications and should be avoided.
@@ -56,7 +72,5 @@ When GameLobby is enabled, it fires `GameLobbyCountdownStartedEvent` after a cou
 `GameMap` requires `MultiverseManager`. Before starting, it asks the configured `MapPicker` for a map, verifies its template, creates a temporary managed world, and instantiates each map module configured on that map. The game-map world is available from `GameMap.getWorld()` after the map has loaded.
 
 For JSON map metadata and built-in map-module configuration, see [Map modules](map-modules/README.md).
-
-
 
 

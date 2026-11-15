@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import org.bukkit.Location;
 import org.bukkit.World;
 
+import java.util.Objects;
+
 /**
  * Class storing data about a {@link org.bukkit.Location} minus the world itself. Useful for configuring locations in a world-agnostic way, and then applying them to a specific world later.
  */
@@ -56,6 +58,33 @@ public class LocationData {
      */
     public double getZ() {
         return z;
+    }
+
+    /**
+     * Returns the x coordinate truncated toward zero.
+     *
+     * @return x coordinate without its fractional part
+     */
+    public int getBlockX() {
+        return (int) x;
+    }
+
+    /**
+     * Returns the y coordinate truncated toward zero.
+     *
+     * @return y coordinate without its fractional part
+     */
+    public int getBlockY() {
+        return (int) y;
+    }
+
+    /**
+     * Returns the z coordinate truncated toward zero.
+     *
+     * @return z coordinate without its fractional part
+     */
+    public int getBlockZ() {
+        return (int) z;
     }
 
     /**
@@ -186,11 +215,11 @@ public class LocationData {
      * @return the parsed location data
      */
     public static LocationData fromJsonObject(JsonObject jsonObject) {
-        double x = jsonObject.get("x").getAsDouble();
-        double y = jsonObject.get("y").getAsDouble();
-        double z = jsonObject.get("z").getAsDouble();
-        float yaw = jsonObject.has("yaw") ? jsonObject.get("yaw").getAsFloat() : 0;
-        float pitch = jsonObject.has("pitch") ? jsonObject.get("pitch").getAsFloat() : 0;
+        double x = JsonUtils.requiredDouble(jsonObject, "x");
+        double y = JsonUtils.requiredDouble(jsonObject, "y");
+        double z = JsonUtils.requiredDouble(jsonObject, "z");
+        float yaw = Objects.requireNonNullElse(JsonUtils.optionalFloat(jsonObject, "yaw"), 0.0F);
+        float pitch = Objects.requireNonNullElse(JsonUtils.optionalFloat(jsonObject, "pitch"), 0.0F);
         return new LocationData(x, y, z, yaw, pitch);
     }
 
@@ -220,5 +249,8 @@ public class LocationData {
         }
         return jsonObject;
     }
-}
 
+    public IntVector3 toIntVector3() {
+        return new IntVector3(this.getBlockX(), this.getBlockY(), this.getBlockZ());
+    }
+}

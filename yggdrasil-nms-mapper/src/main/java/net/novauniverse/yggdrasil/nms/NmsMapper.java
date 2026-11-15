@@ -1,9 +1,13 @@
 package net.novauniverse.yggdrasil.nms;
 
 import net.kyori.adventure.text.Component;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.loot.LootTable;
 
-/** Provides version-specific server internals behind a shared command-mapping API. */
+import java.io.IOException;
+
+/** Provides version-specific server internals behind shared APIs. */
 public abstract class NmsMapper {
 	/** Creates a version-specific command mapper. */
 	public NmsMapper() {
@@ -62,7 +66,7 @@ public abstract class NmsMapper {
 	 * @param entry unique entry identifier
 	 * @param content displayed row content
 	 * @param score row score
-	 * @param numbersVisible whether the score number is shown
+	 * @param numbersVisible whether score numbers are shown
 	 */
 	public abstract void setSidebarRow(Player player, String objectiveName, String entry, Component content,
 									   int score, boolean numbersVisible);
@@ -75,4 +79,16 @@ public abstract class NmsMapper {
 	 * @param entry entry identifier
 	 */
 	public abstract void removeSidebarRow(Player player, String objectiveName, String entry);
+
+	/**
+	 * Parses a Minecraft-format loot table JSON definition using the active server registries.
+	 *
+	 * @param key key assigned to the loaded table
+	 * @param json JSON loot table definition
+	 * @return a Paper loot table backed by the parsed native table
+	 * @throws IOException if the definition is invalid or cannot be decoded
+	 */
+	public abstract LootTable loadLootTable(NamespacedKey key, String json) throws IOException;
 }
+
+

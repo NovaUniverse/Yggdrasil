@@ -119,15 +119,13 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
         if (player != null) {
             name = player.getName();
         }
-        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + name, NamedTextColor.AQUA)
-                .append(Component.text(" (placement: " + event.getPlacement() + ")", NamedTextColor.GRAY)));
+        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + name, NamedTextColor.AQUA));
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onGameTeamRemoved(GameTeamRemovedEvent event) {
-        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": ", NamedTextColor.AQUA)
-                .append(Component.text(event.getTeam().getDisplayName(), event.getTeam().getTextColor()))
-                .append(Component.text(" (placement: " + event.getPlacement() + ")", NamedTextColor.GRAY)));
+        //TODO: use team color for team name
+        Bukkit.getServer().broadcast(Component.text(event.getClass().getName() + ": " + event.getTeam().getDisplayName(), NamedTextColor.AQUA));
     }
 
     /** Loads the default configuration when the test kit is enabled. */
@@ -171,8 +169,7 @@ public final class GameEngineTestKit extends JavaPlugin implements Listener, Gam
         try {
             gameLobby.loadLobbyMaps(gameLobbyMapsFolder, gameLobbyMapsFolder);
         } catch (Exception e) {
-            this.getYLogger().critical("Failed to load lobby maps from " + gameLobbyMapsFolder.getAbsolutePath() + ": " + e.getClass().getName());
-            e.printStackTrace();
+            logger.critical("Failed to load lobby maps from " + gameLobbyMapsFolder.getAbsolutePath() + ": " + e);
             Bukkit.getServer().getPluginManager().disablePlugin(this);
             return;
         }

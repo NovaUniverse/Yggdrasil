@@ -14,6 +14,7 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.co
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.components.map.module.MapModule;
 import net.novauniverse.yggdrasil.task.TimeMode;
 import net.novauniverse.yggdrasil.task.Timer;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -50,10 +51,7 @@ public class SpawnCagesMapModule extends MapModule implements Listener {
      */
     public SpawnCagesMapModule(Game game, JsonObject configuration) {
         super(game, configuration);
-        if(!configuration.has("countdown_seconds") || !configuration.get("countdown_seconds").isJsonPrimitive() || !configuration.get("countdown_seconds").getAsJsonPrimitive().isNumber()) {
-            throw new IllegalArgumentException("SpawnCages module requires a 'countdown_seconds' number in its configuration.");
-        }
-        this.countdown = configuration.get("countdown_seconds").getAsInt();
+        this.countdown = JsonUtils.requiredInt(configuration, "countdown_seconds");
         if (countdown <= 0) {
             throw new IllegalArgumentException("SpawnCages module requires 'countdown_seconds' to be a positive integer.");
         }

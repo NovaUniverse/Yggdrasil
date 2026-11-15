@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.novauniverse.yggdrasil.gameengine.YggdrasilGameEngine;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -101,10 +102,11 @@ public class MapRepository {
         JsonObject json;
         try (Reader reader = Files.newBufferedReader(definitionFile)) {
             JsonElement root = JsonParser.parseReader(reader);
-            if (root == null || !root.isJsonObject()) {
-                throw new IOException("Map definition must contain a JSON object: " + definitionFile);
+            try {
+                json = JsonUtils.requiredObject(root, "map definition root");
+            } catch (IllegalArgumentException exception) {
+                throw new IOException("Map definition must contain a JSON object: " + definitionFile, exception);
             }
-            json = root.getAsJsonObject();
         } catch (com.google.gson.JsonParseException exception) {
             throw new IOException("Invalid JSON in map definition " + definitionFile + ".", exception);
         }
@@ -112,10 +114,22 @@ public class MapRepository {
             logger.trace("Map definition JSON from " + definitionFile + ": " + json);
         }
 
-        String name = requiredString(json, "name", definitionFile);
-        String displayName = requiredString(json, "display_name", definitionFile);
-        String description = optionalString(json, "description", definitionFile);
-        String template = requiredString(json, "template", definitionFile);
+        String name;
+        String displayName;
+        String description;
+        String template;
+        try {
+            name = JsonUtils.requiredString(json, "name").trim();
+            displayName = JsonUtils.requiredString(json, "display_name").trim();
+            description = Objects.requireNonNullElse(JsonUtils.optionalString(json, "description"), "");
+            template = JsonUtils.requiredString(json, "template").trim();
+            if (name.isEmpty() || displayName.isEmpty() || template.isEmpty()) {
+                throw new IllegalArgumentException("Required string properties cannot be blank.");
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Invalid map definition " + definitionFile + ": " + exception.getMessage(),
+                    exception);
+        }
         Map<String, JsonObject> modules = parseModules(json, definitionFile);
         Path templatePath;
         try {
@@ -141,54 +155,37 @@ public class MapRepository {
     }
 
     private static Map<String, JsonObject> parseModules(JsonObject json, Path definitionFile) throws IOException {
-        JsonElement modulesElement = json.get("modules");
-        if (modulesElement == null) {
-            return Map.of();
+        JsonObject modulesObject;
+        try {
+            modulesObject = JsonUtils.optionalObject(json, "modules");
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Invalid map definition " + definitionFile + ": " + exception.getMessage(),
+                    exception);
         }
-        if (!modulesElement.isJsonObject()) {
-            throw new IOException("Map definition 'modules' property must be an object: " + definitionFile);
+        if (modulesObject == null) {
+            return Map.of();
         }
 
         Map<String, JsonObject> modules = new LinkedHashMap<>();
         Set<String> normalizedNames = new HashSet<>();
-        for (Map.Entry<String, JsonElement> entry : modulesElement.getAsJsonObject().entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : modulesObject.entrySet()) {
             String name = entry.getKey().trim();
             if (name.isEmpty()) {
                 throw new IOException("Map definition contains a blank module key: " + definitionFile);
             }
-            if (!entry.getValue().isJsonObject()) {
-                throw new IOException("Configuration for map module '" + name + "' must be an object in "
-                        + definitionFile + ".");
+            JsonObject moduleConfiguration;
+            try {
+                moduleConfiguration = JsonUtils.requiredObject(entry.getValue(), "module '" + name + "'");
+            } catch (IllegalArgumentException exception) {
+                throw new IOException("Invalid map definition " + definitionFile + ": " + exception.getMessage(),
+                        exception);
             }
             if (!normalizedNames.add(name.toLowerCase(Locale.ROOT))) {
                 throw new IOException("Duplicate map module key '" + name + "' in " + definitionFile + ".");
             }
-            modules.put(name, entry.getValue().getAsJsonObject());
+            modules.put(name, moduleConfiguration);
         }
         return modules;
-    }
-
-    private static String requiredString(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Map definition " + definitionFile + " requires a string '" + key + "' property.");
-        }
-        String result = value.getAsString();
-        if (result.isBlank()) {
-            throw new IOException("Map definition " + definitionFile + " has a blank '" + key + "' property.");
-        }
-        return result.trim();
-    }
-
-    private static String optionalString(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || value.isJsonNull()) {
-            return "";
-        }
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Map definition " + definitionFile + " requires a string '" + key + "' property.");
-        }
-        return value.getAsString();
     }
 
     private static YggdrasilLogger gameEngineLogger() {

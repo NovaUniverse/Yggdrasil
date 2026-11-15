@@ -9,6 +9,7 @@ import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.team.Game
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.events.game.GameStartedEvent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.GameComponent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.populator.GamePopulator;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.trigger.Trigger;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.winner.GameWinner;
 import net.novauniverse.yggdrasil.logging.YggdrasilLogger;
 import net.novauniverse.yggdrasil.module.modules.team.AbstractTeam;
@@ -37,6 +38,8 @@ public abstract class Game implements Listener {
     private @Nullable GameWinner winner = null;
     private final List<UUID> players = new ArrayList<>();
     private final List<GameComponent> gameComponents = new ArrayList<>();
+    private final Map<String, Trigger> triggers = new LinkedHashMap<>();
+    private Random random = new Random();
 
     /**
      * Creates a game associated with the given plugin.
@@ -176,6 +179,9 @@ public abstract class Game implements Listener {
         }
         this.getGameEngineLogger().info("Ending game " + this.getClass().getName() + " with reason: " + reason);
         HandlerList.unregisterAll(this);
+        for (Trigger trigger : triggers.values()) {
+            trigger.stop();
+        }
         for (GameComponent component : gameComponents) {
             try {
                 if (component instanceof Listener listener) {
@@ -435,6 +441,33 @@ public abstract class Game implements Listener {
     }
 
     /**
+     * Registers a trigger by its identifier. Identifiers are case-insensitive.
+     *
+     * @param trigger trigger to register
+     * @throws IllegalArgumentException if another trigger already uses its identifier
+     */
+    public void addTrigger(Trigger trigger) {
+        Objects.requireNonNull(trigger, "trigger");
+        String key = trigger.getId().toLowerCase(Locale.ROOT);
+        if (triggers.putIfAbsent(key, trigger) != null) {
+            throw new IllegalArgumentException("A trigger with id '" + trigger.getId() + "' is already registered.");
+        }
+    }
+
+    /** Returns the trigger registered with the supplied identifier, or {@code null}. */
+    public @Nullable Trigger getTrigger(String id) {
+        if (id == null) {
+            return null;
+        }
+        return triggers.get(id.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Returns an immutable snapshot of the game's registered triggers. */
+    public List<Trigger> getTriggers() {
+        return List.copyOf(triggers.values());
+    }
+
+    /**
      * Returns the component assignable to the requested class, or {@code null}.
      *
      * @param <T> requested component type
@@ -505,5 +538,13 @@ public abstract class Game implements Listener {
             throw new IllegalStateException("Could not instantiate game component of type " + componentClass.getName(), exception);
         }
         return component;
+    }
+
+    public Random getRandom() {
+        return random;
+    }
+
+    public void setRandom(Random random) {
+        this.random = random;
     }
 }

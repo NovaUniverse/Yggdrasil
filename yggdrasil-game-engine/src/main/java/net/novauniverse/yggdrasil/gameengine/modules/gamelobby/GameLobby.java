@@ -24,11 +24,13 @@ import net.novauniverse.yggdrasil.module.modules.multiverse.MultiverseManager;
 import net.novauniverse.yggdrasil.task.Task;
 import net.novauniverse.yggdrasil.task.TimeMode;
 import net.novauniverse.yggdrasil.task.Timer;
+import net.novauniverse.yggdrasil.utils.JsonUtils;
 import net.novauniverse.yggdrasil.utils.LocationData;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.GameRules;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
@@ -36,7 +38,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.weather.WeatherChangeEvent;
 import org.jetbrains.annotations.Nullable;
@@ -199,6 +203,30 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         }
 
         if(event.getEntity() instanceof Player) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Prevents non-creative players from using doors, trapdoors, or signs in the active lobby. */
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onPlayerInteract(PlayerInteractEvent event) {
+        if (!isEnableEvents() || event.getAction() != Action.RIGHT_CLICK_BLOCK
+                || event.getPlayer().getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+
+        World lobbyWorld = this.world.getWorld().orElse(null);
+        if (lobbyWorld == null || !lobbyWorld.getUID().equals(event.getPlayer().getWorld().getUID())) {
+            return;
+        }
+
+        var clickedBlock = event.getClickedBlock();
+        if (clickedBlock == null) {
+            return;
+        }
+
+        var type = clickedBlock.getType();
+        if (Tag.DOORS.isTagged(type) || Tag.TRAPDOORS.isTagged(type) || Tag.ALL_SIGNS.isTagged(type)) {
             event.setCancelled(true);
         }
     }
@@ -427,67 +455,51 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
         JsonObject json;
         try (Reader reader = Files.newBufferedReader(definitionFile)) {
             JsonElement root = JsonParser.parseReader(reader);
-            if (root == null || !root.isJsonObject()) {
-                throw new IOException("Lobby map definition must contain a JSON object: " + definitionFile);
+            try {
+                json = JsonUtils.requiredObject(root, "lobby map definition root");
+            } catch (IllegalArgumentException exception) {
+                throw new IOException("Lobby map definition must contain a JSON object: " + definitionFile,
+                        exception);
             }
-            json = root.getAsJsonObject();
         } catch (com.google.gson.JsonParseException exception) {
             throw new IOException("Invalid JSON in lobby map definition " + definitionFile + ".", exception);
         }
 
-        String name = requiredString(json, "name", definitionFile);
-        JsonObject spawnJson = requiredObject(json, "spawn_location", definitionFile);
-        LocationData spawnLocation = parseLocation(spawnJson, definitionFile);
-        File templateFile = parseTemplate(json, templateRoot, definitionFile);
-        GameLobbyMap.WorldBorderData worldBorder = parseWorldBorder(json, definitionFile);
-        Double tpBackY = optionalNumber(json, "tp_back_y", definitionFile);
-        Integer lockTime = optionalInteger(json, "lock_time", definitionFile);
-        Integer countdown = optionalInteger(json, "countdown", definitionFile);
-        return new GameLobbyMap(name, templateFile, spawnLocation, worldBorder, tpBackY, lockTime, countdown, json);
+        try {
+            String name = JsonUtils.requiredString(json, "name").trim();
+            if (name.isEmpty()) {
+                throw new IllegalArgumentException("JSON field 'name' cannot be blank.");
+            }
+            JsonObject spawnJson = JsonUtils.requiredObject(json, "spawn_location");
+            LocationData spawnLocation = parseLocation(spawnJson);
+            File templateFile = parseTemplate(json, templateRoot, definitionFile);
+            GameLobbyMap.WorldBorderData worldBorder = parseWorldBorder(json, definitionFile);
+            Double tpBackY = JsonUtils.optionalDouble(json, "tp_back_y");
+            Integer lockTime = JsonUtils.optionalInt(json, "lock_time");
+            Integer countdown = JsonUtils.optionalInt(json, "countdown");
+            return new GameLobbyMap(name, templateFile, spawnLocation, worldBorder, tpBackY, lockTime, countdown, json);
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Invalid lobby map definition " + definitionFile + ": " + exception.getMessage(),
+                    exception);
+        }
     }
 
-    private static String requiredString(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Lobby map definition " + definitionFile + " requires a string '" + key + "' property.");
-        }
-        String result = value.getAsString().trim();
-        if (result.isEmpty()) {
-            throw new IOException("Lobby map definition " + definitionFile + " has a blank '" + key + "' property.");
-        }
-        return result;
-    }
-
-    private static JsonObject requiredObject(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || !value.isJsonObject()) {
-            throw new IOException("Lobby map definition " + definitionFile + " requires an object '" + key + "' property.");
-        }
-        return value.getAsJsonObject();
-    }
-
-    private static LocationData parseLocation(JsonObject json, Path definitionFile) throws IOException {
-        double x = requiredNumber(json, "x", "spawn_location", definitionFile);
-        double y = requiredNumber(json, "y", "spawn_location", definitionFile);
-        double z = requiredNumber(json, "z", "spawn_location", definitionFile);
-        double yawValue = optionalNumber(json, "yaw", "spawn_location", definitionFile, 0);
-        double pitchValue = optionalNumber(json, "pitch", "spawn_location", definitionFile, 0);
+    private static LocationData parseLocation(JsonObject json) {
+        double x = JsonUtils.requiredDouble(json, "x");
+        double y = JsonUtils.requiredDouble(json, "y");
+        double z = JsonUtils.requiredDouble(json, "z");
+        double yawValue = Objects.requireNonNullElse(JsonUtils.optionalDouble(json, "yaw"), 0.0);
+        double pitchValue = Objects.requireNonNullElse(JsonUtils.optionalDouble(json, "pitch"), 0.0);
         float yaw = (float) yawValue;
         float pitch = (float) pitchValue;
         if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) {
-            throw new IOException("Lobby map definition " + definitionFile
-                    + " has a non-finite spawn_location rotation.");
+            throw new IllegalArgumentException("Spawn location rotation must be finite.");
         }
         return new LocationData(x, y, z, yaw, pitch);
     }
 
     private static File parseTemplate(JsonObject json, Path templateRoot, Path definitionFile) throws IOException {
-        JsonElement value = json.get("template");
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Lobby map definition " + definitionFile
-                    + " requires a string 'template' property.");
-        }
-        String template = value.getAsString().trim();
+        String template = JsonUtils.requiredString(json, "template").trim();
         if (template.isEmpty()) {
             throw new IOException("Lobby map definition 'template' cannot be blank: " + definitionFile);
         }
@@ -508,71 +520,22 @@ public class GameLobby extends YggdrasilModule implements Listener, GameLobbyMap
 
     private static GameLobbyMap.WorldBorderData parseWorldBorder(JsonObject json, Path definitionFile)
             throws IOException {
-        JsonElement value = json.get("worldborder");
-        if (value == null || value.isJsonNull()) {
-            return null;
-        }
-        if (!value.isJsonObject()) {
-            throw new IOException("Lobby map definition 'worldborder' must be an object: " + definitionFile);
-        }
-        JsonObject border = value.getAsJsonObject();
+        JsonObject border;
         try {
-            return new GameLobbyMap.WorldBorderData(
-                    requiredNumber(border, "x", "worldborder", definitionFile),
-                    requiredNumber(border, "z", "worldborder", definitionFile),
-                    requiredNumber(border, "size", "worldborder", definitionFile));
+            border = JsonUtils.optionalObject(json, "worldborder");
         } catch (IllegalArgumentException exception) {
             throw new IOException("Invalid worldborder in lobby map definition " + definitionFile + ".", exception);
         }
-    }
-
-    private static Double optionalNumber(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || value.isJsonNull()) {
+        if (border == null) {
             return null;
-        }
-        return number(value, key, definitionFile);
-    }
-
-    private static Integer optionalInteger(JsonObject json, String key, Path definitionFile) throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null || value.isJsonNull()) {
-            return null;
-        }
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-            throw new IOException("Lobby map definition " + definitionFile + " requires an integer '" + key + "'.");
         }
         try {
-            return value.getAsBigDecimal().intValueExact();
-        } catch (ArithmeticException | NumberFormatException exception) {
-            throw new IOException("Lobby map definition " + definitionFile + " has an invalid integer '" + key + "'.",
-                    exception);
+            return new GameLobbyMap.WorldBorderData(
+                    JsonUtils.requiredDouble(border, "x"),
+                    JsonUtils.requiredDouble(border, "z"),
+                    JsonUtils.requiredDouble(border, "size"));
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Invalid worldborder in lobby map definition " + definitionFile + ".", exception);
         }
-    }
-
-    private static double optionalNumber(JsonObject json, String key, String parent, Path definitionFile,
-                                         double defaultValue) throws IOException {
-        JsonElement value = json.get(key);
-        return value == null ? defaultValue : number(value, parent + "." + key, definitionFile);
-    }
-
-    private static double requiredNumber(JsonObject json, String key, String parent, Path definitionFile)
-            throws IOException {
-        JsonElement value = json.get(key);
-        if (value == null) {
-            throw new IOException("Lobby map definition " + definitionFile + " requires '" + parent + "." + key + "'.");
-        }
-        return number(value, parent + "." + key, definitionFile);
-    }
-
-    private static double number(JsonElement value, String key, Path definitionFile) throws IOException {
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-            throw new IOException("Lobby map definition " + definitionFile + " requires a numeric '" + key + "'.");
-        }
-        double result = value.getAsDouble();
-        if (!Double.isFinite(result)) {
-            throw new IOException("Lobby map definition " + definitionFile + " has a non-finite '" + key + "'.");
-        }
-        return result;
     }
 }
