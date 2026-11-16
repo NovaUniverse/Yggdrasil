@@ -64,22 +64,22 @@ public class LastManStanding extends GameComponent {
      * unteamed players and distinct teams are considered separately.
      */
     public void runCheck() {
-        if(!getGame().isRunning()) {
+        if (!getGame().isRunning()) {
             return;
         }
         TeamManager teamManager = null;
-        if(getGame().isUsingTeams() && Yggdrasil.getInstance().getModuleManager().isEnabled(TeamManager.class)) {
+        if (getGame().isUsingTeams() && Yggdrasil.getInstance().getModuleManager().isEnabled(TeamManager.class)) {
             teamManager = Yggdrasil.getInstance().getModuleManager().getModule(TeamManager.class);
         }
 
         List<UUID> players = getGame().getPlayers();
 
 
-        if(teamManager == null) {
+        if (teamManager == null) {
             // Easy check, just check if array is empty or has one entry
             if (players.isEmpty()) {
                 getGame().end("No players left in the game.");
-            } else if(players.size() == 1) {
+            } else if (players.size() == 1) {
                 getGame().setWinner(new PlayerWinner(players.getFirst()));
                 getGame().end("Only one player left in the game.");
             }
@@ -87,24 +87,25 @@ public class LastManStanding extends GameComponent {
             List<UUID> soloPlayers = new ArrayList<>();
             List<AbstractTeam> teams = new ArrayList<>();
 
-            for(UUID player : players) {
+            for (UUID player : players) {
                 AbstractTeam team = teamManager.getPlayerTeam(player);
-                if(team == null) {
+                if (team == null) {
                     soloPlayers.add(player);
-                } else if(!teams.contains(team)) {
+                } else if (!teams.contains(team)) {
                     teams.add(team);
                 }
             }
 
-            if(soloPlayers.isEmpty() && teams.isEmpty()) {
+            if (soloPlayers.isEmpty() && teams.isEmpty()) {
                 getGame().end("No players or teams left in the game.");
-            } else if(soloPlayers.size() == 1 && teams.isEmpty()) {
+            } else if (soloPlayers.size() == 1 && teams.isEmpty()) {
                 getGame().setWinner(new PlayerWinner(soloPlayers.getFirst()));
                 getGame().end("Only one player left in the game.");
-            } else if(soloPlayers.isEmpty() && teams.size() == 1) {
+            } else if (soloPlayers.isEmpty() && teams.size() == 1) {
                 getGame().setWinner(new TeamWinner(teams.getFirst()));
                 getGame().end("Only one team left in the game.");
             }
         }
     }
+}
 }

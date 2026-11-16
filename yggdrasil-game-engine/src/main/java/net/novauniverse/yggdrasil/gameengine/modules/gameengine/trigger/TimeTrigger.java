@@ -39,6 +39,9 @@ public abstract class TimeTrigger extends Trigger {
      * @param time new positive duration, in the configured time mode
      */
     public final synchronized void setTime(long time) {
+        if (isDestroyed()) {
+            return;
+        }
         if (time <= 0) {
             throw new IllegalArgumentException("Trigger time must be greater than zero.");
         }
@@ -62,7 +65,10 @@ public abstract class TimeTrigger extends Trigger {
 
     /** Starts the countdown from its configured initial time. */
     @Override
-    public boolean start() {
+    public synchronized boolean start() {
+        if (isDestroyed()) {
+            return false;
+        }
         if (active && !paused) {
             return false;
         }
@@ -79,7 +85,10 @@ public abstract class TimeTrigger extends Trigger {
 
     /** Stops and cancels the countdown. A later start begins from the initial time. */
     @Override
-    public boolean stop() {
+    public synchronized boolean stop() {
+        if (isDestroyed()) {
+            return false;
+        }
         if (!active && !paused) {
             return false;
         }
@@ -92,16 +101,19 @@ public abstract class TimeTrigger extends Trigger {
     /** Returns true while the countdown is actively advancing. */
     @Override
     public boolean isRunning() {
-        return active && !paused && plugin.isEnabled();
+        return !isDestroyed() && active && !paused && plugin.isEnabled();
     }
 
     /** Returns whether the countdown is paused. */
     public final boolean isPaused() {
-        return paused;
+        return !isDestroyed() && paused;
     }
 
     /** Pauses the active countdown, returning false if it is not running. */
-    public boolean pause() {
+    public synchronized boolean pause() {
+        if (isDestroyed()) {
+            return false;
+        }
         if (!isRunning()) {
             return false;
         }
@@ -113,7 +125,10 @@ public abstract class TimeTrigger extends Trigger {
     }
 
     /** Resumes a paused countdown from its remaining time. */
-    public boolean resume() {
+    public synchronized boolean resume() {
+        if (isDestroyed()) {
+            return false;
+        }
         if (!paused) {
             return false;
         }
@@ -127,7 +142,10 @@ public abstract class TimeTrigger extends Trigger {
 
     /** Manually fires this trigger and cancels any current countdown. */
     @Override
-    public boolean trigger() {
+    public synchronized boolean trigger() {
+        if (isDestroyed()) {
+            return false;
+        }
         timer.stop();
         active = false;
         paused = false;
@@ -139,8 +157,8 @@ public abstract class TimeTrigger extends Trigger {
     protected abstract void onTimerComplete();
 
     /** Starts a fresh countdown while preserving the trigger's active state. */
-    protected final boolean restartCountdown() {
-        if (!active || paused) {
+    protected final synchronized boolean restartCountdown() {
+        if (isDestroyed() || !active || paused) {
             return false;
         }
         timer.stop();
@@ -154,7 +172,10 @@ public abstract class TimeTrigger extends Trigger {
     }
 
     /** Marks a one-shot countdown complete and invokes this trigger's callbacks. */
-    protected final void finishTrigger() {
+    protected final synchronized void finishTrigger() {
+        if (isDestroyed()) {
+            return;
+        }
         timer.stop();
         active = false;
         paused = false;
@@ -165,8 +186,15 @@ public abstract class TimeTrigger extends Trigger {
     protected final void fireTriggerCallbacks() {
         fireCallbacks();
     }
-}
 
+    @Override
+    protected void onDestroy() {
+        timer.stop();
+        active = false;
+        paused = false;
+        super.onDestroy();
+    }
+}
 
 
 

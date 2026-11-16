@@ -180,7 +180,9 @@ public abstract class Game implements Listener {
         this.getGameEngineLogger().info("Ending game " + this.getClass().getName() + " with reason: " + reason);
         HandlerList.unregisterAll(this);
         for (Trigger trigger : triggers.values()) {
-            trigger.stop();
+            if (!trigger.isDestroyed()) {
+                trigger.stop();
+            }
         }
         for (GameComponent component : gameComponents) {
             try {
@@ -449,9 +451,11 @@ public abstract class Game implements Listener {
     public void addTrigger(Trigger trigger) {
         Objects.requireNonNull(trigger, "trigger");
         String key = trigger.getId().toLowerCase(Locale.ROOT);
-        if (triggers.putIfAbsent(key, trigger) != null) {
+        if (triggers.containsKey(key)) {
             throw new IllegalArgumentException("A trigger with id '" + trigger.getId() + "' is already registered.");
         }
+        trigger.registerWithGame(this);
+        triggers.put(key, trigger);
     }
 
     /** Returns the trigger registered with the supplied identifier, or {@code null}. */
@@ -460,6 +464,38 @@ public abstract class Game implements Listener {
             return null;
         }
         return triggers.get(id.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Stops and removes the trigger registered with the supplied identifier.
+     * Identifiers are case-insensitive.
+     *
+     * @param id trigger identifier
+     * @return {@code true} if a trigger was removed
+     */
+    public boolean removeTrigger(String id) {
+        Trigger trigger = getTrigger(id);
+        return trigger != null && removeTrigger(trigger);
+    }
+
+    /**
+     * Stops and removes the supplied trigger instance if it is registered with this game.
+     *
+     * @param trigger trigger instance to remove
+     * @return {@code true} if this exact trigger instance was removed
+     */
+    public boolean removeTrigger(Trigger trigger) {
+        Objects.requireNonNull(trigger, "trigger");
+        String key = trigger.getId().toLowerCase(Locale.ROOT);
+        if (triggers.get(key) != trigger) {
+            return false;
+        }
+        trigger.stop();
+        boolean removed = triggers.remove(key, trigger);
+        if (removed) {
+            trigger.unregisterFromGame(this);
+        }
+        return removed;
     }
 
     /** Returns an immutable snapshot of the game's registered triggers. */

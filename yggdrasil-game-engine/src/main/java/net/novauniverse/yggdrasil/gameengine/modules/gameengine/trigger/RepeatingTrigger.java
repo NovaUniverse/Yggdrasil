@@ -14,7 +14,10 @@ public final class RepeatingTrigger extends TimeTrigger {
     }
 
     @Override
-    public boolean trigger() {
+    public synchronized boolean trigger() {
+        if (isDestroyed()) {
+            return false;
+        }
         if (isRunning()) {
             restartCountdown();
         }
@@ -33,5 +36,4 @@ public final class RepeatingTrigger extends TimeTrigger {
         }
     }
 }
-
 
