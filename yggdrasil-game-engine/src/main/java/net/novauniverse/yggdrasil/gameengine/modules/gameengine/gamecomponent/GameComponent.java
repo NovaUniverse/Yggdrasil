@@ -66,6 +66,12 @@ public abstract class GameComponent {
     public void onEnd(String reason) {}
 
     /**
+     * Called when this component is removed by the game debug command, after its Bukkit listeners are unregistered.
+     * Override this to stop tasks or release resources before the component is detached from its game.
+     */
+    public void onDebugUnload() {}
+
+    /**
      * Called when a player is added to the game. This is called after player gets added to the player array.
      * @param uuid The {@link UUID} of the player that was added to the game.
      */

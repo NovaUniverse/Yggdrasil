@@ -53,6 +53,11 @@ public class LastManStanding extends GameComponent {
         checkTask.stop();
     }
 
+    @Override
+    public void onDebugUnload() {
+        checkTask.stop();
+    }
+
     /**
      * Checks the current game participants and ends the game if none or one eligible
      * winner remains. When team play is enabled and the team manager is available,

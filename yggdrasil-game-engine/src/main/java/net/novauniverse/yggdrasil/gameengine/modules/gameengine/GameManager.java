@@ -53,6 +53,7 @@ public class GameManager extends YggdrasilModule implements Listener {
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.grace_period", GracePeriodMapModule.class);
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.spawn_cages", SpawnCagesMapModule.class);
         this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.chest_loot", ChestLootMapModule.class);
+        this.registerMapModule(YggdrasilGameEngine.getInstance(), "yggdrasil.worldborder", WorldBorderMapModule.class);
     }
 
     /**

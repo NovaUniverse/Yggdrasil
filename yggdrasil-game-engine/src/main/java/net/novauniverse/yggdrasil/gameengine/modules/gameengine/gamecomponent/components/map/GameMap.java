@@ -87,6 +87,30 @@ public class GameMap extends GameComponent {
         }
     }
 
+    /** Stops configured map modules and unregisters their listeners when this component is debug-unloaded. */
+    @Override
+    public void onDebugUnload() {
+        RuntimeException cleanupFailure = null;
+        for (LoadedMapModule loaded : List.copyOf(modules)) {
+            unregisterListener(loaded.module());
+            try {
+                loaded.module().onEnd("debug unload");
+            } catch (RuntimeException exception) {
+                getGame().getGameEngineLogger().error("Map module " + loaded.module().getClass().getName()
+                        + " failed to clean up during debug unload: " + exception.getMessage());
+                if (cleanupFailure == null) {
+                    cleanupFailure = exception;
+                } else {
+                    cleanupFailure.addSuppressed(exception);
+                }
+            }
+        }
+        modules.clear();
+        if (cleanupFailure != null) {
+            throw cleanupFailure;
+        }
+    }
+
     /** Notifies each configured map module after a player joins the game. */
     @Override
     public void onPlayerAdded(UUID uuid) {

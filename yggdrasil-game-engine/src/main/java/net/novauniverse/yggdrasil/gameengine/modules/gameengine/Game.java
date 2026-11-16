@@ -502,6 +502,36 @@ public abstract class Game implements Listener {
     }
 
     /**
+     * Unregisters and removes a component through the debug command, invoking its cleanup hook first.
+     *
+     * @param component component to unload
+     * @return {@code true} if the component was attached and removed
+     * @throws IllegalArgumentException if the component belongs to another game
+     */
+    public boolean debugUnloadGameComponent(GameComponent component) {
+        Objects.requireNonNull(component, "component");
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("Game components can only be debug-unloaded on the server's main thread.");
+        }
+        if (component.getGame() != this) {
+            throw new IllegalArgumentException("Cannot unload a game component owned by another game.");
+        }
+        if (!gameComponents.contains(component)) {
+            return false;
+        }
+
+        if (component instanceof Listener listener) {
+            HandlerList.unregisterAll(listener);
+        }
+        try {
+            component.onDebugUnload();
+        } finally {
+            gameComponents.remove(component);
+        }
+        return true;
+    }
+
+    /**
      * Constructs and attaches a component of the requested type.
      * The component must have a constructor accepting this game's type and components
      * can only be attached before the game is loaded.

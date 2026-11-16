@@ -8,6 +8,7 @@ import net.novauniverse.yggdrasil.command.Subcommand;
 import net.novauniverse.yggdrasil.command.TabComplete;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.Game;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.GameManager;
+import net.novauniverse.yggdrasil.gameengine.modules.gameengine.gamecomponent.GameComponent;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.trigger.TimeTrigger;
 import net.novauniverse.yggdrasil.gameengine.modules.gameengine.trigger.Trigger;
 import net.novauniverse.yggdrasil.gameengine.modules.gamelobby.GameLobby;
@@ -410,6 +411,51 @@ public final class GameCommand {
 		sender.sendMessage(Component.text("Resumed trigger '" + trigger.getId() + "'.", NamedTextColor.GREEN));
 	}
 
+	@Subcommand(
+			value = "debug disable-component",
+			permission = "yggdrasil.gameengine.command.game.debug.disable-component",
+			permissionDescription = "Unload a game component for debugging",
+			permissionDefault = PermissionDefault.OP
+	)
+	public void debugDisableComponent(CommandSender sender, String[] args) {
+		if (args.length != 1) {
+			sender.sendMessage(Component.text("Usage: /game debug disable-component <class>", NamedTextColor.YELLOW));
+			return;
+		}
+		GameManager manager = getEnabledGameManager(sender);
+		if (manager == null) {
+			return;
+		}
+		Game game = getLoadedGame(sender, manager);
+		if (game == null) {
+			return;
+		}
+
+		GameComponent component = game.getGameComponents().stream()
+				.filter(loaded -> loaded.getClass().getName().equals(args[0]))
+				.findFirst()
+				.orElse(null);
+		if (component == null) {
+			sender.sendMessage(Component.text("No loaded game component has class '" + args[0] + "'.",
+					NamedTextColor.RED));
+			return;
+		}
+
+		try {
+			game.debugUnloadGameComponent(component);
+		} catch (RuntimeException exception) {
+			game.getGameEngineLogger().error("Debug unload failed for game component "
+					+ component.getClass().getName() + ": " + exception.getMessage());
+			exception.printStackTrace();
+			sender.sendMessage(Component.text("Removed " + component.getClass().getName()
+					+ ", but its cleanup hook failed. Check the console.", NamedTextColor.RED));
+			return;
+		}
+		sender.sendMessage(Component.text("Disabled game component ", NamedTextColor.GREEN)
+				.append(Component.text(component.getClass().getName(), NamedTextColor.AQUA))
+				.append(Component.text(".", NamedTextColor.GREEN)));
+	}
+
 	@TabComplete(value = "trigger trigger", argument = 0)
 	@TabComplete(value = "trigger start", argument = 0)
 	@TabComplete(value = "trigger stop", argument = 0)
@@ -427,6 +473,15 @@ public final class GameCommand {
 				: game.getTriggers().stream()
 						.filter(TimeTrigger.class::isInstance)
 						.map(Trigger::getId)
+						.toList();
+	}
+
+	@TabComplete(value = "debug disable-component", argument = 0)
+	public List<String> completeGameComponents(CommandSender sender, String[] args) {
+		Game game = getLoadedGameForCompletion();
+		return game == null ? List.of()
+				: game.getGameComponents().stream()
+						.map(component -> component.getClass().getName())
 						.toList();
 	}
 
