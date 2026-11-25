@@ -108,4 +108,3 @@ public class LastManStanding extends GameComponent {
         }
     }
 }
-}
