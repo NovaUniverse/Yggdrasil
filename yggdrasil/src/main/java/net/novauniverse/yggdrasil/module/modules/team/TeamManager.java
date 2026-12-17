@@ -95,6 +95,16 @@ public class TeamManager extends YggdrasilModule {
         return getTeams().stream().filter(AbstractTeam::hasOnlineMembers).toList();
     }
 
+    /**
+     * Get a team by the provided team id, or {@code null} the team does not exist
+     * @param teamId Team id to get
+     * @return team with the provided id, or {@code null}
+     */
+    @Nullable
+    public AbstractTeam getTeamById(UUID teamId) {
+        return getTeams().stream().filter(t -> t.isMember(teamId)).findFirst().orElse(null);
+    }
+
     public boolean isInSameTeam(UUID player1, UUID player2) {
         AbstractTeam team1 = getPlayerTeam(player1);
         AbstractTeam team2 = getPlayerTeam(player2);
